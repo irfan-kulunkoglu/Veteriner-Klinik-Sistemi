@@ -1,0 +1,43 @@
+@page
+@model RegisterModel
+@{
+    ViewData["Title"] = "Üye Ol";
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<div class="row">
+    <div class="col-md-6">
+        <form method="post" asp-route-returnUrl="@Model.ReturnUrl">
+            <p>Evcil hayvanlarınızı kaydetmek ve randevu almak için hesap oluşturun.</p>
+
+            @* Belirli bir alana ait olmayan hatalar (ör. e-posta zaten kayıtlı) burada görünür. *@
+            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+
+            <div class="form-floating mb-3">
+                <input asp-for="Input.Email" class="form-control" autocomplete="username" placeholder="ornek@mail.com" />
+                <label asp-for="Input.Email"></label>
+                <span asp-validation-for="Input.Email" class="text-danger"></span>
+            </div>
+            <div class="form-floating mb-3">
+                <input asp-for="Input.Password" class="form-control" autocomplete="new-password" placeholder="parola" />
+                <label asp-for="Input.Password"></label>
+                <span asp-validation-for="Input.Password" class="text-danger"></span>
+            </div>
+            <div class="form-floating mb-3">
+                <input asp-for="Input.ConfirmPassword" class="form-control" autocomplete="new-password" placeholder="parola" />
+                <label asp-for="Input.ConfirmPassword"></label>
+                <span asp-validation-for="Input.ConfirmPassword" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="w-100 btn btn-lg btn-primary">Üye Ol</button>
+        </form>
+
+        <p class="mt-3">Zaten hesabınız var mı? <a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">Giriş yapın</a></p>
+    </div>
+</div>
+
+@* İstemci tarafı doğrulama: jQuery Validation, modeldeki attribute'lara göre formu tarayıcıda kontrol eder. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
