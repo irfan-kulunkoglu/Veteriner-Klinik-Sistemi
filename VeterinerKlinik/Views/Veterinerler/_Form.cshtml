@@ -1,0 +1,33 @@
+@model VeterinerFormViewModel
+@* Create ve Edit sayfalarının ortak alanları. *@
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+<div class="mb-3">
+    <label asp-for="AdSoyad" class="form-label"></label>
+    <input asp-for="AdSoyad" class="form-control" />
+    <span asp-validation-for="AdSoyad" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="UzmanlikAlanlari" class="form-label"></label>
+    <input asp-for="UzmanlikAlanlari" class="form-control" placeholder="ör. Küçük hayvan, Cerrahi" />
+    <span asp-validation-for="UzmanlikAlanlari" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label class="form-label">@Html.DisplayNameFor(m => m.SeciliHizmetIdleri)</label>
+    @if (!Model.TumHizmetler.Any())
+    {
+        <p class="text-muted">Önce <a asp-controller="Hizmetler" asp-action="Create">hizmet ekleyin</a>.</p>
+    }
+    @* Hepsi aynı name'e (SeciliHizmetIdleri) sahip checkbox'lar. İşaretlenenlerin value'ları
+       (hizmet Id'leri) form gönderilince List<int> SeciliHizmetIdleri'ne dolar. *@
+    @foreach (var hizmet in Model.TumHizmetler)
+    {
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="SeciliHizmetIdleri" value="@hizmet.Id"
+                   id="hizmet_@hizmet.Id" checked="@Model.SeciliHizmetIdleri.Contains(hizmet.Id)" />
+            <label class="form-check-label" for="hizmet_@hizmet.Id">@hizmet.Ad (@hizmet.SureDakika dk)</label>
+        </div>
+    }
+</div>

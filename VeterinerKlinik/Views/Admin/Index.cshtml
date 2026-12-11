@@ -6,7 +6,33 @@
 
 <p>Hoş geldiniz, <strong>@User.Identity?.Name</strong>.</p>
 
-@* Hizmet, veteriner ve randevu yönetimi sayfaları yazıldıkça bağlantıları buraya eklenecek. *@
-<div class="alert alert-info">
-    Yönetim sayfaları (hizmetler, veterinerler, randevular) sonraki adımlarda buraya eklenecek.
+@* Yönetim sayfalarına kısayollar. Yeni modüller yazıldıkça buraya kart eklenecek. *@
+<div class="row row-cols-1 row-cols-md-3 g-3">
+    <div class="col">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h5 card-title">Hizmetler</h2>
+                <p class="card-text">Klinik hizmetleri, süreleri ve ücretleri.</p>
+                <a asp-controller="Hizmetler" asp-action="Index" class="btn btn-primary">Yönet</a>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h5 card-title">Veterinerler</h2>
+                <p class="card-text">Hekimler, verdikleri hizmetler ve müsaitlik saatleri.</p>
+                <a asp-controller="Veterinerler" asp-action="Index" class="btn btn-primary">Yönet</a>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h5 card-title">Çalışma Saatleri</h2>
+                <p class="card-text">Kliniğin haftalık açılış ve kapanış saatleri.</p>
+                <a asp-controller="CalismaSaatleri" asp-action="Index" class="btn btn-primary">Yönet</a>
+            </div>
+        </div>
+    </div>
 </div>

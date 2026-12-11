@@ -1,0 +1,20 @@
+@model CalismaSaati
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+<div class="mb-3">
+    <label asp-for="Gun" class="form-label"></label>
+    @* Seçenekler controller'da ViewBag.Gunler ile hazırlanır (Türkçe gün adları). *@
+    <select asp-for="Gun" asp-items="ViewBag.Gunler" class="form-select"></select>
+    <span asp-validation-for="Gun" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="AcilisSaati" class="form-label"></label>
+    <input asp-for="AcilisSaati" class="form-control" />
+    <span asp-validation-for="AcilisSaati" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="KapanisSaati" class="form-label"></label>
+    <input asp-for="KapanisSaati" class="form-control" />
+    <span asp-validation-for="KapanisSaati" class="text-danger"></span>
+</div>

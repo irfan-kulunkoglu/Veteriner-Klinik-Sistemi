@@ -1,0 +1,18 @@
+@model CalismaSaati
+@{
+    ViewData["Title"] = "Çalışma Saatini Sil";
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<p>
+    <strong>@Gunler.Ad(Model.Gun)</strong>
+    (@Model.AcilisSaati.ToString("HH:mm") - @Model.KapanisSaati.ToString("HH:mm"))
+    kaydı silinecek ve klinik o gün <strong>kapalı</strong> görünecek. Emin misiniz?
+</p>
+
+<form asp-action="Delete" method="post">
+    <input type="hidden" asp-for="Id" />
+    <button type="submit" class="btn btn-danger">Sil</button>
+    <a asp-action="Index" class="btn btn-secondary">Vazgeç</a>
+</form>

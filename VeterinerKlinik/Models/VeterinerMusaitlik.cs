@@ -5,7 +5,7 @@ namespace VeterinerKlinik.Models
     // Bir hekimin haftanın belirli bir gününde çalıştığı saat aralığı.
     // Örnek: Ali Hekim, Pazartesi 09:00 - 13:00.
     // Randevu yalnızca bu aralıkların içine alınabilecek.
-    public class VeterinerMusaitlik
+    public class VeterinerMusaitlik : IValidatableObject
     {
         public int Id { get; set; }
 
@@ -24,5 +24,15 @@ namespace VeterinerKlinik.Models
         [DataType(DataType.Time)]
         [Display(Name = "Bitiş Saati")]
         public TimeOnly BitisSaati { get; set; }
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (BitisSaati <= BaslangicSaati)
+            {
+                yield return new ValidationResult(
+                    "Bitiş saati başlangıç saatinden sonra olmalıdır.",
+                    [nameof(BitisSaati)]);
+            }
+        }
     }
 }

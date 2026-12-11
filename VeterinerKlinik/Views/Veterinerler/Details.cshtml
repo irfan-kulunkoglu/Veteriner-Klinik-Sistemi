@@ -1,0 +1,94 @@
+@model Veteriner
+@{
+    ViewData["Title"] = Model.AdSoyad;
+    var admin = User.IsInRole(Roller.Admin);
+    // Müsaitlikleri Pazartesi'den başlayarak, gün içinde de saate göre sırala.
+    var musaitlikler = Model.MusaitlikSaatleri
+        .OrderBy(m => Gunler.SiraNo(m.Gun))
+        .ThenBy(m => m.BaslangicSaati)
+        .ToList();
+}
+
+<h1>@Model.AdSoyad</h1>
+
+<dl class="row">
+    <dt class="col-sm-3">Uzmanlık Alanları</dt>
+    <dd class="col-sm-9">@Model.UzmanlikAlanlari</dd>
+    <dt class="col-sm-3">Verebildiği Hizmetler</dt>
+    <dd class="col-sm-9">
+        @if (Model.Hizmetler.Any())
+        {
+            @string.Join(", ", Model.Hizmetler.OrderBy(h => h.Ad).Select(h => h.Ad))
+        }
+        else
+        {
+            <span class="text-muted">Atanmış hizmet yok.</span>
+        }
+    </dd>
+    @if (admin)
+    {
+        <dt class="col-sm-3">Giriş Hesabı</dt>
+        <dd class="col-sm-9">@(Model.Kullanici?.Email ?? "yok")</dd>
+    }
+</dl>
+
+<h2 class="h4 mt-4">Müsaitlik Saatleri</h2>
+
+@if (!musaitlikler.Any())
+{
+    <p class="text-muted">Henüz müsaitlik saati girilmemiş; bu hekime randevu alınamaz.</p>
+}
+else
+{
+    <table class="table table-sm align-middle" style="max-width: 560px">
+        <thead>
+            <tr><th>Gün</th><th>Saat</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var m in musaitlikler)
+            {
+                <tr>
+                    <td>@Gunler.Ad(m.Gun)</td>
+                    <td>@m.BaslangicSaati.ToString("HH:mm") - @m.BitisSaati.ToString("HH:mm")</td>
+                    <td class="text-end">
+                        @if (admin)
+                        {
+                            <form asp-action="MusaitlikSil" asp-route-id="@m.Id" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (admin)
+{
+    @* Yeni müsaitlik ekleme formu. Kontroller sunucuda (VeterinerlerController.MusaitlikEkle) yapılır. *@
+    <form asp-action="MusaitlikEkle" method="post" class="row g-2 align-items-end mb-4" style="max-width: 640px">
+        <input type="hidden" name="VeterinerId" value="@Model.Id" />
+        <div class="col-sm-4">
+            <label class="form-label" for="Gun">Gün</label>
+            <select name="Gun" id="Gun" asp-items="ViewBag.Gunler" class="form-select"></select>
+        </div>
+        <div class="col-sm-3">
+            <label class="form-label" for="BaslangicSaati">Başlangıç</label>
+            <input type="time" name="BaslangicSaati" id="BaslangicSaati" value="09:00" class="form-control" required />
+        </div>
+        <div class="col-sm-3">
+            <label class="form-label" for="BitisSaati">Bitiş</label>
+            <input type="time" name="BitisSaati" id="BitisSaati" value="17:00" class="form-control" required />
+        </div>
+        <div class="col-sm-2">
+            <button type="submit" class="btn btn-success w-100">Ekle</button>
+        </div>
+    </form>
+}
+
+<a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>
+@if (admin)
+{
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Düzenle</a>
+}

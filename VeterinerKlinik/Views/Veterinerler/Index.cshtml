@@ -1,0 +1,48 @@
+@model IEnumerable<Veteriner>
+@{
+    ViewData["Title"] = "Veterinerler";
+    var admin = User.IsInRole(Roller.Admin);
+}
+
+<h1>@ViewData["Title"]</h1>
+
+@if (admin)
+{
+    <p><a asp-action="Create" class="btn btn-primary">Yeni Veteriner</a></p>
+}
+
+@if (!Model.Any())
+{
+    <p class="text-muted">Henüz veteriner eklenmemiş.</p>
+}
+else
+{
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Ad Soyad</th>
+                <th>Uzmanlık Alanları</th>
+                <th>Verebildiği Hizmetler</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var v in Model)
+            {
+                <tr>
+                    <td>@v.AdSoyad</td>
+                    <td>@v.UzmanlikAlanlari</td>
+                    <td>@string.Join(", ", v.Hizmetler.OrderBy(h => h.Ad).Select(h => h.Ad))</td>
+                    <td class="text-end">
+                        <a asp-action="Details" asp-route-id="@v.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                        @if (admin)
+                        {
+                            <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                            <a asp-action="Delete" asp-route-id="@v.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

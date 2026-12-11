@@ -1,4 +1,6 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinik.Data;
 
@@ -26,7 +28,15 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
     })
     .AddRoles<IdentityRole>()   // Rol desteğini açar (AspNetRoles tablosu, RoleManager, [Authorize(Roles=...)])
     .AddEntityFrameworkStores<ApplicationDbContext>();
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    // Sayı alanına sayı olmayan bir şey yazıldığında gösterilen hazır mesaj İngilizce;
+    // Türkçesini veriyoruz (hem sunucu hem tarayıcı doğrulaması bu mesajı kullanır).
+    options.ModelBindingMessageProvider.SetValueMustBeANumberAccessor(
+        alan => $"{alan} alanına geçerli bir sayı girin (ondalık için virgül kullanın).");
+    options.ModelBindingMessageProvider.SetAttemptedValueIsInvalidAccessor(
+        (deger, alan) => $"\"{deger}\" değeri {alan} alanı için geçerli değil.");
+});
 
 var app = builder.Build();
 
@@ -46,6 +56,18 @@ else
 }
 
 app.UseHttpsRedirection();
+
+// Uygulamanın dili ve sayı/tarih biçimi her bilgisayarda Türkçe olsun.
+// Böylece formda "150,50" yazılan ücret doğru okunur, gün adları "Pazartesi" diye görünür,
+// ücretler "₺150,50" biçiminde yazılır. (Ayarlanmazsa sunucunun Windows diline göre değişirdi.)
+var turkce = new CultureInfo("tr-TR");
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(turkce),
+    SupportedCultures = [turkce],
+    SupportedUICultures = [turkce]
+});
+
 app.UseRouting();
 
 app.UseAuthentication();   // "Bu istek kimden geliyor?" (giriş çerezini okur)

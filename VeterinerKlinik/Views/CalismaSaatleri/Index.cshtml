@@ -1,0 +1,48 @@
+@model List<CalismaSaati>
+@{
+    ViewData["Title"] = "Çalışma Saatleri";
+    var admin = User.IsInRole(Roller.Admin);
+}
+
+<h1>@ViewData["Title"]</h1>
+
+@if (admin)
+{
+    <p><a asp-action="Create" class="btn btn-primary">Gün Ekle</a></p>
+}
+
+<table class="table table-striped align-middle" style="max-width: 640px">
+    <thead>
+        <tr>
+            <th>Gün</th>
+            <th>Saatler</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @* Haftanın 7 gününü sırayla göster; kaydı olmayan gün "Kapalı". *@
+        @foreach (var gun in Gunler.Sirali)
+        {
+            var kayit = Model.FirstOrDefault(c => c.Gun == gun);
+            <tr>
+                <td>@Gunler.Ad(gun)</td>
+                @if (kayit != null)
+                {
+                    <td>@kayit.AcilisSaati.ToString("HH:mm") - @kayit.KapanisSaati.ToString("HH:mm")</td>
+                    <td class="text-end">
+                        @if (admin)
+                        {
+                            <a asp-action="Edit" asp-route-id="@kayit.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                            <a asp-action="Delete" asp-route-id="@kayit.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                        }
+                    </td>
+                }
+                else
+                {
+                    <td class="text-muted">Kapalı</td>
+                    <td></td>
+                }
+            </tr>
+        }
+    </tbody>
+</table>

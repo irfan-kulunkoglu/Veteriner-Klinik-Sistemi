@@ -4,7 +4,8 @@ namespace VeterinerKlinik.Models
 {
     // Kliniğin haftalık çalışma saatleri. Haftanın her günü için bir kayıt tutulur.
     // Tek klinik olduğu için ayrı bir Klinik tablosuna gerek yok.
-    public class CalismaSaati
+    // IValidatableObject: iki alanı birlikte kontrol eden kurallar (kapanış > açılış) için.
+    public class CalismaSaati : IValidatableObject
     {
         public int Id { get; set; }
 
@@ -19,5 +20,16 @@ namespace VeterinerKlinik.Models
         [DataType(DataType.Time)]
         [Display(Name = "Kapanış Saati")]
         public TimeOnly KapanisSaati { get; set; }
+
+        // Sunucu tarafında ModelState.IsValid kontrol edilirken otomatik çağrılır.
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (KapanisSaati <= AcilisSaati)
+            {
+                yield return new ValidationResult(
+                    "Kapanış saati açılış saatinden sonra olmalıdır.",
+                    [nameof(KapanisSaati)]);
+            }
+        }
     }
 }

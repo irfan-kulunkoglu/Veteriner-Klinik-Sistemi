@@ -23,6 +23,15 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Hizmetler" asp-action="Index">Hizmetler</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Veterinerler" asp-action="Index">Veterinerler</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="CalismaSaatleri" asp-action="Index">Çalışma Saatleri</a>
+                        </li>
                         @* Bağlantı yalnızca Admin rolündekilere gösterilir. Bu sadece görünüm içindir;
                            asıl koruma AdminController'daki [Authorize(Roles = Roller.Admin)]. *@
                         @if (User.IsInRole(Roller.Admin))
@@ -39,6 +48,7 @@
     </header>
     <div class="container">
         <main role="main" class="pb-3">
+            <partial name="_Mesajlar" />
             @RenderBody()
         </main>
     </div>
