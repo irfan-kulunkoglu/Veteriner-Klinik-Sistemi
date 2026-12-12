@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinik.Data;
+using VeterinerKlinik.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -36,7 +37,15 @@ builder.Services.AddControllersWithViews(options =>
         alan => $"{alan} alanına geçerli bir sayı girin (ondalık için virgül kullanın).");
     options.ModelBindingMessageProvider.SetAttemptedValueIsInvalidAccessor(
         (deger, alan) => $"\"{deger}\" değeri {alan} alanı için geçerli değil.");
+    // Tarih gibi boş bırakılamayan bir alan boş gönderildiğinde.
+    options.ModelBindingMessageProvider.SetValueMustNotBeNullAccessor(
+        deger => "Bu alan boş bırakılamaz.");
 });
+
+// Servis katmanı: iş ve yetki kuralları. Scoped = her HTTP isteği için bir nesne
+// (içinde kullandıkları DbContext de scoped olduğu için).
+builder.Services.AddScoped<EvcilHayvanServisi>();
+builder.Services.AddScoped<AsiServisi>();
 
 var app = builder.Build();
 
@@ -73,6 +82,9 @@ app.UseRouting();
 app.UseAuthentication();   // "Bu istek kimden geliyor?" (giriş çerezini okur)
 app.UseAuthorization();    // "Bu kişinin buraya girme yetkisi var mı?" ([Authorize] kontrolü)
 
+// MapStaticAssets yalnızca derleme anında wwwroot'ta bulunan dosyaları sunar.
+// Kullanıcıların sonradan yüklediği hayvan fotoğrafları için UseStaticFiles da gerekli.
+app.UseStaticFiles();
 app.MapStaticAssets();
 
 app.MapControllerRoute(

@@ -1,0 +1,107 @@
+@using VeterinerKlinik.Services
+@model EvcilHayvan
+@{
+    ViewData["Title"] = Model.Ad;
+    var bugun = DateOnly.FromDateTime(DateTime.Today);
+
+    // Yaşı ay cinsinden hesapla, sonra "2 yaş 3 ay" biçiminde yaz.
+    int ay = (bugun.Year - Model.DogumTarihi.Year) * 12 + bugun.Month - Model.DogumTarihi.Month;
+    if (bugun.Day < Model.DogumTarihi.Day) ay--;
+    var yas = ay >= 12 ? $"{ay / 12} yaş {ay % 12} ay" : $"{Math.Max(ay, 0)} ay";
+
+    var hayvaniDuzenleyebilir = EvcilHayvanServisi.DuzenleyebilirMi(Model, User);
+    var asiDuzenleyebilir = AsiServisi.DuzenleyebilirMi(User);
+    var asilar = Model.AsiKayitlari.OrderByDescending(a => a.YapildigiTarih).ToList();
+}
+
+<div class="d-flex gap-4 align-items-start mb-3">
+    @if (Model.FotografYolu != null)
+    {
+        <img src="@Model.FotografYolu" alt="@Model.Ad" class="rounded" style="width: 160px; height: 160px; object-fit: cover" />
+    }
+    <div>
+        <h1>@Model.Ad</h1>
+        <dl class="row mb-0">
+            <dt class="col-sm-5">Tür / Irk</dt>
+            <dd class="col-sm-7">@Model.Tur@(Model.Irk != null ? " / " + Model.Irk : "")</dd>
+            <dt class="col-sm-5">Doğum Tarihi</dt>
+            <dd class="col-sm-7">@Model.DogumTarihi.ToString("dd.MM.yyyy") (@yas)</dd>
+            <dt class="col-sm-5">Kilo</dt>
+            <dd class="col-sm-7">@Model.Kilo kg</dd>
+            @if (EvcilHayvanServisi.PersonelMi(User))
+            {
+                <dt class="col-sm-5">Sahibi</dt>
+                <dd class="col-sm-7">@Model.Sahip?.Email</dd>
+            }
+        </dl>
+    </div>
+</div>
+
+<div class="mb-4">
+    <a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>
+    @if (hayvaniDuzenleyebilir)
+    {
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Düzenle</a>
+        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Sil</a>
+    }
+</div>
+
+<h2 class="h4">Aşı Kayıtları</h2>
+
+@if (asiDuzenleyebilir)
+{
+    <p><a asp-controller="AsiKayitlari" asp-action="Create" asp-route-hayvanId="@Model.Id" class="btn btn-sm btn-success">Aşı Ekle</a></p>
+}
+
+@if (!asilar.Any())
+{
+    <p class="text-muted">Henüz aşı kaydı yok.</p>
+}
+else
+{
+    <table class="table table-sm align-middle">
+        <thead>
+            <tr>
+                <th>Aşı</th>
+                <th>Yapıldığı Tarih</th>
+                <th>Sonraki Doz</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var a in asilar)
+            {
+                <tr>
+                    <td>@a.AsiAdi</td>
+                    <td>@a.YapildigiTarih.ToString("dd.MM.yyyy")</td>
+                    <td>
+                        @if (a.SonrakiDozTarihi is DateOnly sonraki)
+                        {
+                            <text>@sonraki.ToString("dd.MM.yyyy")</text>
+                            // Sonraki dozun durumuna göre küçük bir etiket
+                            if (sonraki < bugun)
+                            {
+                                <span class="badge bg-danger ms-1">Gecikti</span>
+                            }
+                            else if (sonraki <= bugun.AddDays(30))
+                            {
+                                <span class="badge bg-warning text-dark ms-1">Yaklaşıyor</span>
+                            }
+                        }
+                        else
+                        {
+                            <span class="text-muted">-</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        @if (asiDuzenleyebilir)
+                        {
+                            <a asp-controller="AsiKayitlari" asp-action="Edit" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                            <a asp-controller="AsiKayitlari" asp-action="Delete" asp-route-id="@a.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

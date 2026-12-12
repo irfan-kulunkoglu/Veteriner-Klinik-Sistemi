@@ -422,5 +422,8 @@ FodyWeavers.xsd
 *.msm
 *.msp
 
+# Kullanıcıların yüklediği hayvan fotoğrafları depoya girmesin
+VeterinerKlinik/wwwroot/uploads/
+
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache

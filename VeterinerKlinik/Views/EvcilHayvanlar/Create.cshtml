@@ -1,0 +1,21 @@
+@model EvcilHayvan
+@{
+    ViewData["Title"] = "Yeni Evcil Hayvan";
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<div class="row">
+    <div class="col-md-7">
+        @* Dosya yüklenebilmesi için form "multipart/form-data" olarak gönderilmeli. *@
+        <form asp-action="Create" method="post" enctype="multipart/form-data">
+            <partial name="_Form" model="Model" />
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Index" class="btn btn-secondary">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

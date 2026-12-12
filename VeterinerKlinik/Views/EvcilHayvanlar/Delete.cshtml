@@ -1,0 +1,33 @@
+@model EvcilHayvan
+@{
+    ViewData["Title"] = "Evcil Hayvanı Sil";
+    bool randevusuVar = ViewBag.RandevusuVar;
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<dl class="row">
+    <dt class="col-sm-3">Adı</dt>
+    <dd class="col-sm-9">@Model.Ad</dd>
+    <dt class="col-sm-3">Tür / Irk</dt>
+    <dd class="col-sm-9">@Model.Tur@(Model.Irk != null ? " / " + Model.Irk : "")</dd>
+    <dt class="col-sm-3">Aşı kaydı</dt>
+    <dd class="col-sm-9">@Model.AsiKayitlari.Count adet</dd>
+</dl>
+
+@if (randevusuVar)
+{
+    <div class="alert alert-warning">
+        @Model.Ad adına randevu kaydı var. Randevu geçmişi kaybolmasın diye silinemez.
+    </div>
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Geri Dön</a>
+}
+else
+{
+    <p>@Model.Ad ve tüm aşı kayıtları silinecek. Emin misiniz?</p>
+    <form asp-action="Delete" method="post">
+        <input type="hidden" asp-for="Id" />
+        <button type="submit" class="btn btn-danger">Sil</button>
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Vazgeç</a>
+    </form>
+}

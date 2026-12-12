@@ -32,6 +32,18 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="CalismaSaatleri" asp-action="Index">Çalışma Saatleri</a>
                         </li>
+                        @if (User.IsInRole(Roller.Uye))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="EvcilHayvanlar" asp-action="Index">Hayvanlarım</a>
+                            </li>
+                        }
+                        else if (User.IsInRole(Roller.Admin) || User.IsInRole(Roller.Veteriner))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="EvcilHayvanlar" asp-action="Index">Evcil Hayvanlar</a>
+                            </li>
+                        }
                         @* Bağlantı yalnızca Admin rolündekilere gösterilir. Bu sadece görünüm içindir;
                            asıl koruma AdminController'daki [Authorize(Roles = Roller.Admin)]. *@
                         @if (User.IsInRole(Roller.Admin))

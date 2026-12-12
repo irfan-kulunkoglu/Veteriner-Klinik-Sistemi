@@ -1,0 +1,48 @@
+@model EvcilHayvan
+@* Create ve Edit sayfalarının ortak alanları. *@
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+<div class="mb-3">
+    <label asp-for="Ad" class="form-label"></label>
+    <input asp-for="Ad" class="form-control" />
+    <span asp-validation-for="Ad" class="text-danger"></span>
+</div>
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Tur" class="form-label"></label>
+        @* datalist: öneri listesi; kullanıcı listede olmayan bir tür de yazabilir. *@
+        <input asp-for="Tur" class="form-control" list="turler" placeholder="ör. Kedi" />
+        <datalist id="turler">
+            <option value="Kedi"></option>
+            <option value="Köpek"></option>
+            <option value="Kuş"></option>
+            <option value="Tavşan"></option>
+            <option value="Hamster"></option>
+        </datalist>
+        <span asp-validation-for="Tur" class="text-danger"></span>
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Irk" class="form-label"></label>
+        <input asp-for="Irk" class="form-control" placeholder="ör. Tekir" />
+        <span asp-validation-for="Irk" class="text-danger"></span>
+    </div>
+</div>
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="DogumTarihi" class="form-label"></label>
+        <input asp-for="DogumTarihi" class="form-control" />
+        <span asp-validation-for="DogumTarihi" class="text-danger"></span>
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Kilo" class="form-label"></label>
+        <input asp-for="Kilo" class="form-control" placeholder="ör. 4,5" />
+        <span asp-validation-for="Kilo" class="text-danger"></span>
+    </div>
+</div>
+<div class="mb-3">
+    <label for="fotograf" class="form-label">Fotoğraf (isteğe bağlı, en fazla 2 MB)</label>
+    <input type="file" name="fotograf" id="fotograf" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+    @* Fotoğraf hataları controller'da "fotograf" anahtarıyla eklenir. *@
+    @Html.ValidationMessage("fotograf", new { @class = "text-danger" })
+</div>
