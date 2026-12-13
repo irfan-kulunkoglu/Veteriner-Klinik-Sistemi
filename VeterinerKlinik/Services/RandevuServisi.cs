@@ -1,0 +1,287 @@
+using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
+using VeterinerKlinik.Data;
+using VeterinerKlinik.Helpers;
+using VeterinerKlinik.Models;
+
+namespace VeterinerKlinik.Services
+{
+    // Bir servis işleminin sonucu: başarılı mı, değilse neden?
+    // Controller, ileride REST API ve MCP aracı bu mesajı kullanıcıya aynen gösterebilir.
+    // Bulunamadi: kayıt yok VEYA kullanıcının görme yetkisi yok (ikisi ayırt edilmez) -> 404.
+    public record RandevuSonucu(bool Basarili, string? Hata = null, Randevu? Randevu = null, bool Bulunamadi = false)
+    {
+        public static RandevuSonucu Tamam(Randevu randevu) => new(true, null, randevu);
+        public static RandevuSonucu Hatali(string hata) => new(false, hata);
+        public static RandevuSonucu Yok() => new(false, "Randevu bulunamadı.", null, true);
+    }
+
+    // Randevu iş kuralları TEK YERDE:
+    //  - Kim hangi randevuyu görebilir / değiştirebilir / onaylayabilir
+    //  - Randevu saatinin uygunluğu (müsaitlik + hizmet süresi dahil çakışma)
+    public class RandevuServisi(ApplicationDbContext context)
+    {
+        // ---------------- Yetki ----------------
+
+        // Admin hepsini, Veteriner yalnızca kendisine alınan randevuları,
+        // Üye yalnızca kendi hayvanlarının randevularını görür.
+        public IQueryable<Randevu> GorulebilenRandevular(ClaimsPrincipal kullanici)
+        {
+            var sorgu = context.Randevular.AsQueryable();
+            if (kullanici.IsInRole(Roller.Admin))
+            {
+                return sorgu;
+            }
+            var id = EvcilHayvanServisi.KullaniciId(kullanici);
+            if (kullanici.IsInRole(Roller.Veteriner))
+            {
+                return sorgu.Where(r => r.Veteriner!.KullaniciId == id);
+            }
+            return sorgu.Where(r => r.EvcilHayvan!.SahipId == id);
+        }
+
+        // Onay/ret: Admin veya randevunun hekimi.
+        public static bool OnaylayabilirMi(Randevu randevu, ClaimsPrincipal kullanici) =>
+            kullanici.IsInRole(Roller.Admin) ||
+            (kullanici.IsInRole(Roller.Veteriner) &&
+             randevu.Veteriner?.KullaniciId == EvcilHayvanServisi.KullaniciId(kullanici));
+
+        // Saat/hizmet/hekim değiştirme: yalnızca "Bekliyor" durumundayken, hayvan sahibi veya Admin.
+        public static bool DuzenleyebilirMi(Randevu randevu, ClaimsPrincipal kullanici) =>
+            randevu.Durum == RandevuDurumu.Bekliyor &&
+            (kullanici.IsInRole(Roller.Admin) || SahibiMi(randevu, kullanici));
+
+        // Silme: Admin her zaman; sahibi yalnızca "Bekliyor" iken (randevuyu iptal etmek).
+        public static bool SilebilirMi(Randevu randevu, ClaimsPrincipal kullanici) =>
+            kullanici.IsInRole(Roller.Admin) ||
+            (SahibiMi(randevu, kullanici) && randevu.Durum == RandevuDurumu.Bekliyor);
+
+        private static bool SahibiMi(Randevu randevu, ClaimsPrincipal kullanici) =>
+            randevu.EvcilHayvan?.SahipId == EvcilHayvanServisi.KullaniciId(kullanici);
+
+        // ---------------- Okuma ----------------
+
+        public Task<List<Randevu>> ListeleAsync(ClaimsPrincipal kullanici) =>
+            GorulebilenRandevular(kullanici)
+                .Include(r => r.EvcilHayvan!).ThenInclude(h => h.Sahip)
+                .Include(r => r.Hizmet)
+                .Include(r => r.Veteriner)
+                .OrderByDescending(r => r.BaslangicZamani)
+                .ToListAsync();
+
+        public Task<Randevu?> GetirAsync(int id, ClaimsPrincipal kullanici) =>
+            GorulebilenRandevular(kullanici)
+                .Include(r => r.EvcilHayvan!).ThenInclude(h => h.Sahip)
+                .Include(r => r.Hizmet)
+                .Include(r => r.Veteriner)
+                .FirstOrDefaultAsync(r => r.Id == id);
+
+        // ---------------- Uygunluk (çakışma) kontrolü ----------------
+
+        // Randevu alınabiliyorsa null, alınamıyorsa nedenini açıklayan mesaj döner.
+        // haricRandevuId: düzenlemede randevunun kendisiyle çakışmasını saymamak için.
+        public async Task<string?> UygunlukHatasiAsync(int veterinerId, int hizmetId, int evcilHayvanId,
+            DateTime baslangic, int? haricRandevuId = null)
+        {
+            var hizmet = await context.Hizmetler.FindAsync(hizmetId);
+            if (hizmet == null)
+            {
+                return "Hizmet bulunamadı.";
+            }
+
+            var veteriner = await context.Veterinerler
+                .Include(v => v.Hizmetler)
+                .Include(v => v.MusaitlikSaatleri)
+                .FirstOrDefaultAsync(v => v.Id == veterinerId);
+            if (veteriner == null)
+            {
+                return "Veteriner bulunamadı.";
+            }
+
+            // Kural 1: Hekim bu hizmeti veriyor olmalı.
+            if (!veteriner.Hizmetler.Any(h => h.Id == hizmetId))
+            {
+                return $"{veteriner.AdSoyad} \"{hizmet.Ad}\" hizmetini vermiyor.";
+            }
+
+            // Kural 2: Geçmişe randevu alınamaz.
+            if (baslangic <= DateTime.Now)
+            {
+                return "Geçmiş bir tarih veya saate randevu alınamaz.";
+            }
+
+            // Bitiş zamanı = başlangıç + hizmet süresi. Çakışma hesabı bu aralıkla yapılır.
+            var bitis = baslangic.AddMinutes(hizmet.SureDakika);
+            if (bitis.Date != baslangic.Date)
+            {
+                return "Randevu gece yarısını geçemez.";
+            }
+
+            // Kural 3: Randevunun tamamı hekimin o günkü müsaitlik aralıklarından birinin içinde olmalı.
+            var gun = baslangic.DayOfWeek;
+            var bas = TimeOnly.FromDateTime(baslangic);
+            var bit = TimeOnly.FromDateTime(bitis);
+            var gunlukMusaitlik = veteriner.MusaitlikSaatleri
+                .Where(m => m.Gun == gun)
+                .OrderBy(m => m.BaslangicSaati)
+                .ToList();
+
+            if (gunlukMusaitlik.Count == 0)
+            {
+                return $"{veteriner.AdSoyad} {Gunler.Ad(gun)} günleri çalışmıyor.";
+            }
+            if (!gunlukMusaitlik.Any(m => m.BaslangicSaati <= bas && bit <= m.BitisSaati))
+            {
+                var araliklar = string.Join(", ", gunlukMusaitlik.Select(m => $"{m.BaslangicSaati:HH:mm}-{m.BitisSaati:HH:mm}"));
+                return $"Seçilen saat ({bas:HH:mm}-{bit:HH:mm}, {hizmet.SureDakika} dk) hekimin müsaitlik saatlerine sığmıyor. " +
+                       $"{veteriner.AdSoyad} {Gunler.Ad(gun)} günü: {araliklar}.";
+            }
+
+            // Kural 4: Hekimin başka bir randevusuyla çakışmamalı.
+            // İki aralık çakışır <=> (A başlangıcı < B bitişi) VE (B başlangıcı < A bitişi).
+            // Mevcut randevunun bitişi = BaslangicZamani + SureDakika (SQL'de DATEADD'e çevrilir).
+            // Reddedilen randevular saati meşgul etmez.
+            int haric = haricRandevuId ?? 0;
+            var hekimCakisma = await context.Randevular
+                .Where(r => r.VeterinerId == veterinerId &&
+                            r.Id != haric &&
+                            r.Durum != RandevuDurumu.Reddedildi &&
+                            r.BaslangicZamani < bitis &&
+                            baslangic < r.BaslangicZamani.AddMinutes(r.SureDakika))
+                .OrderBy(r => r.BaslangicZamani)
+                .FirstOrDefaultAsync();
+            if (hekimCakisma != null)
+            {
+                return $"{veteriner.AdSoyad} {hekimCakisma.BaslangicZamani:HH:mm}-" +
+                       $"{hekimCakisma.BaslangicZamani.AddMinutes(hekimCakisma.SureDakika):HH:mm} arasında başka bir randevuda.";
+            }
+
+            // Kural 5: Aynı hayvanın aynı saatte başka bir randevusu olmamalı.
+            bool hayvanCakisma = await context.Randevular
+                .AnyAsync(r => r.EvcilHayvanId == evcilHayvanId &&
+                               r.Id != haric &&
+                               r.Durum != RandevuDurumu.Reddedildi &&
+                               r.BaslangicZamani < bitis &&
+                               baslangic < r.BaslangicZamani.AddMinutes(r.SureDakika));
+            if (hayvanCakisma)
+            {
+                return "Hayvanınızın bu saatlerde başka bir randevusu var.";
+            }
+
+            return null;   // uygun
+        }
+
+        // ---------------- Yazma ----------------
+
+        // Yeni randevu: hayvan sahibine ait olmalı, saat uygun olmalı. Her zaman "Bekliyor" olarak oluşur.
+        public async Task<RandevuSonucu> OlusturAsync(int evcilHayvanId, int hizmetId, int veterinerId,
+            DateTime baslangic, ClaimsPrincipal kullanici)
+        {
+            var kullaniciId = EvcilHayvanServisi.KullaniciId(kullanici);
+            bool hayvanBenim = await context.EvcilHayvanlar
+                .AnyAsync(h => h.Id == evcilHayvanId && h.SahipId == kullaniciId);
+            if (!hayvanBenim)
+            {
+                return RandevuSonucu.Hatali("Evcil hayvan bulunamadı.");
+            }
+
+            var hata = await UygunlukHatasiAsync(veterinerId, hizmetId, evcilHayvanId, baslangic);
+            if (hata != null)
+            {
+                return RandevuSonucu.Hatali(hata);
+            }
+
+            var hizmet = (await context.Hizmetler.FindAsync(hizmetId))!;
+            var randevu = new Randevu
+            {
+                EvcilHayvanId = evcilHayvanId,
+                HizmetId = hizmetId,
+                VeterinerId = veterinerId,
+                BaslangicZamani = baslangic,
+                SureDakika = hizmet.SureDakika,   // hizmetten kopyalanır
+                Ucret = hizmet.Ucret,             // hizmetten kopyalanır
+                Durum = RandevuDurumu.Bekliyor,
+                OlusturulmaTarihi = DateTime.Now
+            };
+            context.Randevular.Add(randevu);
+            await context.SaveChangesAsync();
+            return RandevuSonucu.Tamam(randevu);
+        }
+
+        // Bekleyen randevunun hizmetini, hekimini veya saatini değiştirir (hayvanı değişmez).
+        public async Task<RandevuSonucu> GuncelleAsync(int id, int hizmetId, int veterinerId,
+            DateTime baslangic, ClaimsPrincipal kullanici)
+        {
+            var randevu = await GetirAsync(id, kullanici);
+            if (randevu == null)
+            {
+                return RandevuSonucu.Yok();
+            }
+            if (!DuzenleyebilirMi(randevu, kullanici))
+            {
+                return RandevuSonucu.Hatali("Yalnızca onay bekleyen randevular değiştirilebilir.");
+            }
+
+            var hata = await UygunlukHatasiAsync(veterinerId, hizmetId, randevu.EvcilHayvanId, baslangic, haricRandevuId: id);
+            if (hata != null)
+            {
+                return RandevuSonucu.Hatali(hata);
+            }
+
+            var hizmet = (await context.Hizmetler.FindAsync(hizmetId))!;
+            randevu.HizmetId = hizmetId;
+            randevu.VeterinerId = veterinerId;
+            randevu.BaslangicZamani = baslangic;
+            randevu.SureDakika = hizmet.SureDakika;
+            randevu.Ucret = hizmet.Ucret;
+            await context.SaveChangesAsync();
+            return RandevuSonucu.Tamam(randevu);
+        }
+
+        // Onay veya ret. Yalnızca "Bekliyor" durumundaki randevuda yapılabilir.
+        // Not: Onayda tekrar çakışma kontrolüne gerek yok; çünkü "Bekliyor" randevular da
+        // saati meşgul sayıldığı için aynı saate ikinci bir randevu zaten oluşturulamaz.
+        public async Task<RandevuSonucu> DurumDegistirAsync(int id, RandevuDurumu yeniDurum, ClaimsPrincipal kullanici)
+        {
+            if (yeniDurum != RandevuDurumu.Onaylandi && yeniDurum != RandevuDurumu.Reddedildi)
+            {
+                return RandevuSonucu.Hatali("Geçersiz durum.");
+            }
+
+            var randevu = await GetirAsync(id, kullanici);
+            if (randevu == null)
+            {
+                return RandevuSonucu.Yok();
+            }
+            if (!OnaylayabilirMi(randevu, kullanici))
+            {
+                return RandevuSonucu.Hatali("Bu randevuyu onaylama/reddetme yetkiniz yok.");
+            }
+            if (randevu.Durum != RandevuDurumu.Bekliyor)
+            {
+                return RandevuSonucu.Hatali("Yalnızca onay bekleyen randevular onaylanabilir veya reddedilebilir.");
+            }
+
+            randevu.Durum = yeniDurum;
+            await context.SaveChangesAsync();
+            return RandevuSonucu.Tamam(randevu);
+        }
+
+        public async Task<RandevuSonucu> SilAsync(int id, ClaimsPrincipal kullanici)
+        {
+            var randevu = await GetirAsync(id, kullanici);
+            if (randevu == null)
+            {
+                return RandevuSonucu.Yok();
+            }
+            if (!SilebilirMi(randevu, kullanici))
+            {
+                return RandevuSonucu.Hatali("Onaylanmış veya sonuçlanmış randevuyu yalnızca Admin silebilir.");
+            }
+
+            context.Randevular.Remove(randevu);
+            await context.SaveChangesAsync();
+            return RandevuSonucu.Tamam(randevu);
+        }
+    }
+}

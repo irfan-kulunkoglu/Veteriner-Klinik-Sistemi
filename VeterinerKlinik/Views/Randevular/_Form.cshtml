@@ -1,0 +1,47 @@
+@model RandevuFormViewModel
+@{
+    var hizmetler = (List<Hizmet>)ViewBag.Hizmetler;
+    var veterinerler = (List<Veteriner>)ViewBag.Veterinerler;
+}
+@* Create ve Edit ortak alanları (hayvan seçimi Create sayfasında). *@
+
+<div class="mb-3">
+    <label asp-for="HizmetId" class="form-label"></label>
+    <select asp-for="HizmetId" class="form-select">
+        <option value="">-- Hizmet seçin --</option>
+        @foreach (var h in hizmetler)
+        {
+            <option value="@h.Id">@h.Ad (@h.SureDakika dk, @h.Ucret.ToString("C"))</option>
+        }
+    </select>
+    <span asp-validation-for="HizmetId" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="VeterinerId" class="form-label"></label>
+    <select asp-for="VeterinerId" class="form-select">
+        <option value="">-- Veteriner seçin --</option>
+        @foreach (var v in veterinerler)
+        {
+            // data-hizmetler: hekimin verdiği hizmetlerin Id'leri ("1,3").
+            // data-musaitlik: seçilince altta gösterilecek çalışma saatleri.
+            var musaitlik = string.Join(", ", v.MusaitlikSaatleri
+                .OrderBy(m => Gunler.SiraNo(m.Gun)).ThenBy(m => m.BaslangicSaati)
+                .Select(m => $"{Gunler.Ad(m.Gun)} {m.BaslangicSaati:HH:mm}-{m.BitisSaati:HH:mm}"));
+            <option value="@v.Id"
+                    data-hizmetler="@string.Join(",", v.Hizmetler.Select(h => h.Id))"
+                    data-musaitlik="@(musaitlik == "" ? "Müsaitlik saati girilmemiş" : musaitlik)">
+                @v.AdSoyad (@v.UzmanlikAlanlari)
+            </option>
+        }
+    </select>
+    <div id="musaitlikBilgisi" class="form-text"></div>
+    <span asp-validation-for="VeterinerId" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="BaslangicZamani" class="form-label"></label>
+    <input asp-for="BaslangicZamani" class="form-control" min="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" />
+    <div class="form-text">Randevu süresi seçilen hizmetin süresi kadardır ve hekimin müsaitlik saatlerine sığmalıdır.</div>
+    <span asp-validation-for="BaslangicZamani" class="text-danger"></span>
+</div>

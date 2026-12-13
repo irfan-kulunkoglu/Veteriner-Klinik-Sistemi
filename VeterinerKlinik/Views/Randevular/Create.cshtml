@@ -1,0 +1,44 @@
+@model RandevuFormViewModel
+@{
+    ViewData["Title"] = "Randevu Al";
+    var hayvanlar = (List<EvcilHayvan>)ViewBag.Hayvanlar;
+}
+
+<h1>@ViewData["Title"]</h1>
+
+@if (!hayvanlar.Any())
+{
+    <div class="alert alert-info">
+        Randevu alabilmek için önce <a asp-controller="EvcilHayvanlar" asp-action="Create">evcil hayvanınızı kaydedin</a>.
+    </div>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-7">
+            <form asp-action="Create" method="post">
+                @* Servisten gelen "uygun değil" mesajları burada görünür. *@
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="EvcilHayvanId" class="form-label"></label>
+                    <select asp-for="EvcilHayvanId" class="form-select"
+                            asp-items="@(new SelectList(hayvanlar, "Id", "Ad"))">
+                        <option value="">-- Hayvan seçin --</option>
+                    </select>
+                    <span asp-validation-for="EvcilHayvanId" class="text-danger"></span>
+                </div>
+
+                <partial name="_Form" model="Model" />
+
+                <button type="submit" class="btn btn-primary">Randevu Talep Et</button>
+                <a asp-action="Index" class="btn btn-secondary">Vazgeç</a>
+            </form>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/randevu-formu.js" asp-append-version="true"></script>
+}

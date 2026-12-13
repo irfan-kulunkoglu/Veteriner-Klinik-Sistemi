@@ -46,6 +46,7 @@ builder.Services.AddControllersWithViews(options =>
 // (içinde kullandıkları DbContext de scoped olduğu için).
 builder.Services.AddScoped<EvcilHayvanServisi>();
 builder.Services.AddScoped<AsiServisi>();
+builder.Services.AddScoped<RandevuServisi>();
 
 var app = builder.Build();
 

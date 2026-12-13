@@ -44,6 +44,14 @@
                                 <a class="nav-link text-dark" asp-area="" asp-controller="EvcilHayvanlar" asp-action="Index">Evcil Hayvanlar</a>
                             </li>
                         }
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Randevular" asp-action="Index">
+                                    @(User.IsInRole(Roller.Uye) ? "Randevularım" : "Randevular")
+                                </a>
+                            </li>
+                        }
                         @* Bağlantı yalnızca Admin rolündekilere gösterilir. Bu sadece görünüm içindir;
                            asıl koruma AdminController'daki [Authorize(Roles = Roller.Admin)]. *@
                         @if (User.IsInRole(Roller.Admin))

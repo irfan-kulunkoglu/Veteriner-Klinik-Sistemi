@@ -1,0 +1,27 @@
+@model Randevu
+@{
+    var admin = User.IsInRole(Roller.Admin);
+    ViewData["Title"] = admin ? "Randevuyu Sil" : "Randevuyu İptal Et";
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<dl class="row">
+    <dt class="col-sm-3">Tarih / Saat</dt>
+    <dd class="col-sm-9">@Model.BaslangicZamani.ToString("dd.MM.yyyy HH:mm")</dd>
+    <dt class="col-sm-3">Evcil Hayvan</dt>
+    <dd class="col-sm-9">@Model.EvcilHayvan?.Ad</dd>
+    <dt class="col-sm-3">Hizmet</dt>
+    <dd class="col-sm-9">@Model.Hizmet?.Ad</dd>
+    <dt class="col-sm-3">Veteriner</dt>
+    <dd class="col-sm-9">@Model.Veteriner?.AdSoyad</dd>
+    <dt class="col-sm-3">Durum</dt>
+    <dd class="col-sm-9"><span class="badge @RandevuDurumlari.RozetSinifi(Model.Durum)">@RandevuDurumlari.Ad(Model.Durum)</span></dd>
+</dl>
+
+<p>Bu randevu kaydı silinecek. Emin misiniz?</p>
+<form asp-action="Delete" method="post">
+    <input type="hidden" asp-for="Id" />
+    <button type="submit" class="btn btn-danger">@(admin ? "Sil" : "İptal Et")</button>
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Vazgeç</a>
+</form>
