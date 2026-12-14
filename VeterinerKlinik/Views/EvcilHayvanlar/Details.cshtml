@@ -78,12 +78,13 @@ else
                         @if (a.SonrakiDozTarihi is DateOnly sonraki)
                         {
                             <text>@sonraki.ToString("dd.MM.yyyy")</text>
-                            // Sonraki dozun durumuna göre küçük bir etiket
-                            if (sonraki < bugun)
+                            // Sonraki dozun durumuna göre küçük bir etiket (kural AsiServisi'nde, API de aynısını kullanır)
+                            var dozDurumu = VeterinerKlinik.Services.AsiServisi.DozDurumu(sonraki, bugun);
+                            if (dozDurumu == VeterinerKlinik.Services.AsiServisi.Gecikti)
                             {
                                 <span class="badge bg-danger ms-1">Gecikti</span>
                             }
-                            else if (sonraki <= bugun.AddDays(30))
+                            else if (dozDurumu == VeterinerKlinik.Services.AsiServisi.Yaklasiyor)
                             {
                                 <span class="badge bg-warning text-dark ms-1">Yaklaşıyor</span>
                             }

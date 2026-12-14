@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinik.Data;
+using VeterinerKlinik.Dtos;
 using VeterinerKlinik.Helpers;
 using VeterinerKlinik.Models;
 
@@ -61,13 +62,34 @@ namespace VeterinerKlinik.Services
 
         // ---------------- Okuma ----------------
 
-        public Task<List<Randevu>> ListeleAsync(ClaimsPrincipal kullanici) =>
-            GorulebilenRandevular(kullanici)
+        // Filtreler isteğe bağlıdır (MVC listesi hiçbirini vermez, API sorgu parametrelerinden verir).
+        // Her filtre, sorguya bir Where ekler; SQL ancak ToListAsync çağrılınca tek seferde çalışır.
+        public Task<List<Randevu>> ListeleAsync(ClaimsPrincipal kullanici,
+            RandevuDurumu? durum = null, DateOnly? baslangic = null, DateOnly? bitis = null)
+        {
+            var sorgu = GorulebilenRandevular(kullanici);   // önce yetki filtresi
+            if (durum != null)
+            {
+                sorgu = sorgu.Where(r => r.Durum == durum);
+            }
+            if (baslangic != null)
+            {
+                var bas = baslangic.Value.ToDateTime(TimeOnly.MinValue);
+                sorgu = sorgu.Where(r => r.BaslangicZamani >= bas);
+            }
+            if (bitis != null)
+            {
+                var son = bitis.Value.AddDays(1).ToDateTime(TimeOnly.MinValue);   // bitiş günü dahil
+                sorgu = sorgu.Where(r => r.BaslangicZamani < son);
+            }
+
+            return sorgu
                 .Include(r => r.EvcilHayvan!).ThenInclude(h => h.Sahip)
                 .Include(r => r.Hizmet)
                 .Include(r => r.Veteriner)
                 .OrderByDescending(r => r.BaslangicZamani)
                 .ToListAsync();
+        }
 
         public Task<Randevu?> GetirAsync(int id, ClaimsPrincipal kullanici) =>
             GorulebilenRandevular(kullanici)
@@ -169,6 +191,124 @@ namespace VeterinerKlinik.Services
             }
 
             return null;   // uygun
+        }
+
+        // ---------------- Uygun saatler (LINQ) ----------------
+
+        // Boş saatler bu aralıklarla önerilir: 09:00, 09:15, 09:30 ...
+        public const int SaatAdimiDakika = 15;
+
+        // Belirli bir günde, bir hizmet için boş saati olan hekimler ve boş başlangıç saatleri.
+        // Kurallar UygunlukHatasiAsync ile aynı: hekim hizmeti vermeli, randevu müsaitliğe sığmalı,
+        // hekimin reddedilmemiş randevularıyla çakışmamalı, geçmişte olmamalı.
+        // Hizmet yoksa null döner (API bunu 404 yapar).
+        public async Task<UygunSaatlerDto?> UygunSaatlerAsync(int hizmetId, DateOnly tarih)
+        {
+            var hizmet = await context.Hizmetler.FindAsync(hizmetId);
+            if (hizmet == null)
+            {
+                return null;
+            }
+
+            var gun = tarih.DayOfWeek;
+            var gunBasi = tarih.ToDateTime(TimeOnly.MinValue);
+            var gunSonu = gunBasi.AddDays(1);
+
+            // 1. sorgu: bu hizmeti veren VE o gün çalışan hekimler (yalnızca o günün müsaitlikleriyle).
+            var hekimler = await context.Veterinerler
+                .Where(v => v.Hizmetler.Any(h => h.Id == hizmetId) &&
+                            v.MusaitlikSaatleri.Any(m => m.Gun == gun))
+                .Include(v => v.MusaitlikSaatleri.Where(m => m.Gun == gun))
+                .OrderBy(v => v.AdSoyad)
+                .ToListAsync();
+            var hekimIdleri = hekimler.Select(v => v.Id).ToList();
+
+            // 2. sorgu: bu hekimlerin o günkü dolu aralıkları (reddedilenler saati meşgul etmez).
+            var doluAraliklar = await context.Randevular
+                .Where(r => hekimIdleri.Contains(r.VeterinerId) &&
+                            r.Durum != RandevuDurumu.Reddedildi &&
+                            r.BaslangicZamani >= gunBasi && r.BaslangicZamani < gunSonu)
+                .Select(r => new
+                {
+                    r.VeterinerId,
+                    Baslangic = r.BaslangicZamani,
+                    Bitis = r.BaslangicZamani.AddMinutes(r.SureDakika)
+                })
+                .ToListAsync();
+
+            // Sonra bellekte: her müsaitlik aralığında 15 dakikalık adımlarla aday saatleri dene.
+            var simdi = DateTime.Now;
+            var uygunHekimler = new List<UygunHekimDto>();
+            foreach (var hekim in hekimler)
+            {
+                var bosSaatler = new List<string>();
+                foreach (var m in hekim.MusaitlikSaatleri.OrderBy(m => m.BaslangicSaati))
+                {
+                    var aralikSonu = tarih.ToDateTime(m.BitisSaati);
+                    for (var bas = tarih.ToDateTime(m.BaslangicSaati);
+                         bas.AddMinutes(hizmet.SureDakika) <= aralikSonu;    // hizmet süresi aralığa sığmalı
+                         bas = bas.AddMinutes(SaatAdimiDakika))
+                    {
+                        var bit = bas.AddMinutes(hizmet.SureDakika);
+                        bool dolu = doluAraliklar.Any(r => r.VeterinerId == hekim.Id &&
+                                                           r.Baslangic < bit && bas < r.Bitis);   // aynı çakışma formülü
+                        if (bas > simdi && !dolu)
+                        {
+                            bosSaatler.Add(bas.ToString("HH:mm"));
+                        }
+                    }
+                }
+                if (bosSaatler.Count > 0)
+                {
+                    uygunHekimler.Add(new UygunHekimDto(hekim.Id, hekim.AdSoyad, bosSaatler));
+                }
+            }
+
+            return new UygunSaatlerDto(hizmet.Id, hizmet.Ad, hizmet.SureDakika, tarih, Gunler.Ad(gun), uygunHekimler);
+        }
+
+        // ---------------- Rapor (LINQ GroupBy) ----------------
+
+        // Hizmet türüne göre randevu sayıları ve ciro. Tarihler isteğe bağlıdır (ikisi de dahil).
+        // GroupBy + Count + Sum SQL'e çevrilir (GROUP BY, COUNT, SUM(CASE ...)); hesap veritabanında yapılır.
+        public async Task<HizmetRaporuDto> HizmetRaporuAsync(DateOnly? baslangic, DateOnly? bitis)
+        {
+            var sorgu = context.Randevular.AsQueryable();
+            if (baslangic != null)
+            {
+                var bas = baslangic.Value.ToDateTime(TimeOnly.MinValue);
+                sorgu = sorgu.Where(r => r.BaslangicZamani >= bas);
+            }
+            if (bitis != null)
+            {
+                var son = bitis.Value.AddDays(1).ToDateTime(TimeOnly.MinValue);
+                sorgu = sorgu.Where(r => r.BaslangicZamani < son);
+            }
+
+            var gruplar = await sorgu
+                .GroupBy(r => new { r.HizmetId, r.Hizmet!.Ad })
+                .Select(g => new
+                {
+                    g.Key.HizmetId,
+                    g.Key.Ad,
+                    Toplam = g.Count(),
+                    Bekleyen = g.Count(r => r.Durum == RandevuDurumu.Bekliyor),
+                    Onaylanan = g.Count(r => r.Durum == RandevuDurumu.Onaylandi),
+                    Tamamlanan = g.Count(r => r.Durum == RandevuDurumu.Tamamlandi),
+                    Reddedilen = g.Count(r => r.Durum == RandevuDurumu.Reddedildi),
+                    // Ciroya yalnızca onaylanan ve tamamlanan randevular katılır.
+                    Ciro = g.Sum(r => r.Durum == RandevuDurumu.Onaylandi || r.Durum == RandevuDurumu.Tamamlandi
+                        ? r.Ucret : 0m)
+                })
+                .OrderByDescending(x => x.Ciro).ThenBy(x => x.Ad)
+                .ToListAsync();
+
+            var satirlar = gruplar
+                .Select(x => new HizmetRaporSatiriDto(x.HizmetId, x.Ad, x.Toplam, x.Bekleyen,
+                    x.Onaylanan, x.Tamamlanan, x.Reddedilen, x.Ciro))
+                .ToList();
+
+            return new HizmetRaporuDto(baslangic, bitis, satirlar.Sum(s => s.RandevuSayisi), satirlar.Sum(s => s.Ciro), satirlar);
         }
 
         // ---------------- Yazma ----------------

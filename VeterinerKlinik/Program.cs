@@ -29,6 +29,39 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
     })
     .AddRoles<IdentityRole>()   // Rol desteğini açar (AspNetRoles tablosu, RoleManager, [Authorize(Roles=...)])
     .AddEntityFrameworkStores<ApplicationDbContext>();
+
+// Giriş çerezi ayarı: Girişsiz/yetkisiz bir istek normalde giriş sayfasına YÖNLENDİRİLİR (302).
+// Bu bir tarayıcı için doğru, ama REST API'yi çağıran bir program HTML giriş sayfası beklemez.
+// Bu yüzden /api ile başlayan adreslerde yönlendirme yerine durum kodu döndürüyoruz:
+//   401 Unauthorized = giriş yapılmamış,  403 Forbidden = giriş var ama rol yetmiyor.
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Events.OnRedirectToLogin = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        }
+        else
+        {
+            context.Response.Redirect(context.RedirectUri);
+        }
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        }
+        else
+        {
+            context.Response.Redirect(context.RedirectUri);
+        }
+        return Task.CompletedTask;
+    };
+});
+
 builder.Services.AddControllersWithViews(options =>
 {
     // Sayı alanına sayı olmayan bir şey yazıldığında gösterilen hazır mesaj İngilizce;
