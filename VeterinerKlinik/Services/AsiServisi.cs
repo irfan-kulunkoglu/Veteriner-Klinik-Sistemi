@@ -57,6 +57,13 @@ namespace VeterinerKlinik.Services
             return hayvan == null ? null : TakvimOlustur(hayvan);
         }
 
+        // Ada göre: kullanıcının görebildiği o adlı her hayvanın takvimi (bulunamazsa boş liste).
+        public async Task<List<AsiTakvimiDto>> TakvimAsync(string hayvanAdi, ClaimsPrincipal kullanici)
+        {
+            var hayvanlar = await hayvanServisi.AdaGoreBulAsync(hayvanAdi, kullanici);
+            return hayvanlar.Select(TakvimOlustur).ToList();
+        }
+
         private static AsiTakvimiDto TakvimOlustur(EvcilHayvan hayvan)
         {
             var bugun = DateOnly.FromDateTime(DateTime.Today);

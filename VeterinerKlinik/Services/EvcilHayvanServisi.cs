@@ -53,6 +53,20 @@ namespace VeterinerKlinik.Services
                 .Include(h => h.AsiKayitlari)
                 .FirstOrDefaultAsync(h => h.Id == id);
 
+        // Ada göre arama (MCP araçları için: kullanıcı "Pamuk" der, Id bilmez).
+        // Yine GorulebilenHayvanlar'dan başlar: üye başka üyenin aynı adlı hayvanını bulamaz.
+        // Personel için aynı adlı birden fazla hayvan dönebilir.
+        public Task<List<EvcilHayvan>> AdaGoreBulAsync(string ad, ClaimsPrincipal kullanici)
+        {
+            var aranan = ad.Trim();
+            return GorulebilenHayvanlar(kullanici)
+                .Where(h => h.Ad == aranan)   // SQL Server karşılaştırması büyük/küçük harfe duyarsız
+                .Include(h => h.Sahip)
+                .Include(h => h.AsiKayitlari)
+                .OrderBy(h => h.Id)
+                .ToListAsync();
+        }
+
         // Yeni hayvanın sahibi her zaman giriş yapan kullanıcıdır (formdan alınmaz).
         public async Task EkleAsync(EvcilHayvan hayvan, ClaimsPrincipal kullanici)
         {

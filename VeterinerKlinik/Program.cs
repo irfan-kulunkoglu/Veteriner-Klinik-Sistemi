@@ -1,8 +1,10 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinik.Data;
+using VeterinerKlinik.Mcp;
 using VeterinerKlinik.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -62,6 +64,12 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
+// Çerez taşıyamayan program istemcileri (MCP istemcisi) için ikinci bir kimlik doğrulama şeması:
+// "Bearer" erişim anahtarı. Anahtar POST /api/giris ile alınır ve 1 saat geçerlidir.
+// Anahtar, ASP.NET Core'un Data Protection sistemiyle şifrelenir; depoya gizli anahtar girmez.
+builder.Services.AddAuthentication()
+    .AddBearerToken(IdentityConstants.BearerScheme);
+
 builder.Services.AddControllersWithViews(options =>
 {
     // Sayı alanına sayı olmayan bir şey yazıldığında gösterilen hazır mesaj İngilizce;
@@ -80,6 +88,14 @@ builder.Services.AddControllersWithViews(options =>
 builder.Services.AddScoped<EvcilHayvanServisi>();
 builder.Services.AddScoped<AsiServisi>();
 builder.Services.AddScoped<RandevuServisi>();
+
+// MCP sunucusu: aynı web uygulamasının içinde, HTTP üzerinden (/mcp) çalışır.
+// Araçlar Mcp/KlinikAraclari.cs'te ve yukarıdaki servisleri kullanır.
+// HttpContextAccessor: araçlar, çağıran kullanıcıyı (HttpContext.User) buradan okur.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddMcpServer()
+    .WithHttpTransport()
+    .WithTools<KlinikAraclari>();
 
 var app = builder.Build();
 
@@ -128,5 +144,10 @@ app.MapControllerRoute(
 
 app.MapRazorPages()
    .WithStaticAssets();
+
+// MCP ucu: yalnızca geçerli bir "Bearer" erişim anahtarıyla açılır. Anahtarsız istek 401 alır.
+// Site çerezi burada kabul edilmez (AuthenticationSchemes yalnızca Bearer).
+app.MapMcp("/mcp")
+   .RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = IdentityConstants.BearerScheme });
 
 app.Run();
