@@ -33,3 +33,8 @@ body {
 .validation-summary-valid {
   display: none;
 }
+
+/* Menü bağlantıları ("Çalışma Saatleri" gibi) iki satıra bölünmesin */
+.navbar-nav .nav-link {
+  white-space: nowrap;
+}

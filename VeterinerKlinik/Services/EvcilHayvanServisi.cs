@@ -51,6 +51,9 @@ namespace VeterinerKlinik.Services
             GorulebilenHayvanlar(kullanici)
                 .Include(h => h.Sahip)
                 .Include(h => h.AsiKayitlari)
+                // Muayene geçmişi için: yalnızca tamamlanmış randevular, hizmet ve hekimiyle.
+                .Include(h => h.Randevular.Where(r => r.Durum == RandevuDurumu.Tamamlandi)).ThenInclude(r => r.Hizmet)
+                .Include(h => h.Randevular).ThenInclude(r => r.Veteriner)
                 .FirstOrDefaultAsync(h => h.Id == id);
 
         // Ada göre arama (MCP araçları için: kullanıcı "Pamuk" der, Id bilmez).

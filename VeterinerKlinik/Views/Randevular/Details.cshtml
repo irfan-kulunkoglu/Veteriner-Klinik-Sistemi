@@ -38,6 +38,11 @@
     }
 </dl>
 
+@if (Model.Durum == RandevuDurumu.Onaylandi && Model.BaslangicZamani > DateTime.Now && User.IsInRole(Roller.Veteriner))
+{
+    <p class="text-muted">Randevu saati geldiğinde muayene notunu girip randevuyu tamamlayabilirsiniz.</p>
+}
+
 <div class="d-flex flex-wrap gap-2">
     <a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>
 
@@ -51,6 +56,13 @@
         <form asp-action="Reddet" asp-route-id="@Model.Id" method="post">
             <button type="submit" class="btn btn-danger">Reddet</button>
         </form>
+    }
+
+    @if (RandevuServisi.NotGirebilirMi(Model, User))
+    {
+        <a asp-action="MuayeneNotu" asp-route-id="@Model.Id" class="btn btn-primary">
+            @(Model.Durum == RandevuDurumu.Tamamlandi ? "Muayene Notunu Düzenle" : "Muayeneyi Tamamla")
+        </a>
     }
 
     @if (RandevuServisi.DuzenleyebilirMi(Model, User))

@@ -14,14 +14,17 @@ namespace VeterinerKlinik.Models
 
         public Veteriner? Veteriner { get; set; }
 
+        [Required(ErrorMessage = "Gün seçin.")]
         [Display(Name = "Gün")]
         public DayOfWeek Gun { get; set; }
 
         [DataType(DataType.Time)]
+        [Required(ErrorMessage = "Başlangıç saati zorunludur.")]
         [Display(Name = "Başlangıç Saati")]
         public TimeOnly BaslangicSaati { get; set; }
 
         [DataType(DataType.Time)]
+        [Required(ErrorMessage = "Bitiş saati zorunludur.")]
         [Display(Name = "Bitiş Saati")]
         public TimeOnly BitisSaati { get; set; }
 

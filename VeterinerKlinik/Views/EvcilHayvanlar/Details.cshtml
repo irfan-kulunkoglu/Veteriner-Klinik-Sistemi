@@ -106,3 +106,26 @@ else
         </tbody>
     </table>
 }
+
+@* Hasta takibi: hekimlerin tamamlanan randevulara girdiği muayene notları, yeniden eskiye. *@
+<h2 class="h4 mt-4">Muayene Geçmişi</h2>
+
+@if (!Model.Randevular.Any())
+{
+    <p class="text-muted">Henüz tamamlanmış muayene yok.</p>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var r in Model.Randevular.OrderByDescending(r => r.BaslangicZamani))
+        {
+            <div class="list-group-item">
+                <div class="d-flex justify-content-between">
+                    <strong>@r.Hizmet?.Ad</strong>
+                    <small class="text-muted">@r.BaslangicZamani.ToString("dd.MM.yyyy HH:mm") – @r.Veteriner?.AdSoyad</small>
+                </div>
+                <div class="mt-1" style="white-space: pre-line">@r.MuayeneNotu</div>
+            </div>
+        }
+    </div>
+}

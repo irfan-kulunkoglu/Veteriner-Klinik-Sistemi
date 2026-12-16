@@ -9,15 +9,18 @@ namespace VeterinerKlinik.Models
     {
         public int Id { get; set; }
 
+        [Required(ErrorMessage = "Gün seçin.")]
         [Display(Name = "Gün")]
         public DayOfWeek Gun { get; set; }
 
         // TimeOnly: yalnızca saat bilgisi (ör. 09:00). Tarih kısmı gereksiz olduğu için DateTime yerine bu kullanıldı.
         [DataType(DataType.Time)]
+        [Required(ErrorMessage = "Açılış saati zorunludur.")]
         [Display(Name = "Açılış Saati")]
         public TimeOnly AcilisSaati { get; set; }
 
         [DataType(DataType.Time)]
+        [Required(ErrorMessage = "Kapanış saati zorunludur.")]
         [Display(Name = "Kapanış Saati")]
         public TimeOnly KapanisSaati { get; set; }
 

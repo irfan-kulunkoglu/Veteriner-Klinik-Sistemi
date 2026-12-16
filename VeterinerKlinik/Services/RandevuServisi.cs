@@ -57,6 +57,14 @@ namespace VeterinerKlinik.Services
             kullanici.IsInRole(Roller.Admin) ||
             (SahibiMi(randevu, kullanici) && randevu.Durum == RandevuDurumu.Bekliyor);
 
+        // Muayene notu: yalnızca randevunun kendi hekimi; randevu onaylanmış (ilk not) veya
+        // tamamlanmış (notu düzeltme) olmalı ve randevu saati gelmiş olmalı.
+        public static bool NotGirebilirMi(Randevu randevu, ClaimsPrincipal kullanici) =>
+            kullanici.IsInRole(Roller.Veteriner) &&
+            randevu.Veteriner?.KullaniciId == EvcilHayvanServisi.KullaniciId(kullanici) &&
+            (randevu.Durum == RandevuDurumu.Onaylandi || randevu.Durum == RandevuDurumu.Tamamlandi) &&
+            randevu.BaslangicZamani <= DateTime.Now;
+
         private static bool SahibiMi(Randevu randevu, ClaimsPrincipal kullanici) =>
             randevu.EvcilHayvan?.SahipId == EvcilHayvanServisi.KullaniciId(kullanici);
 
@@ -403,6 +411,36 @@ namespace VeterinerKlinik.Services
             }
 
             randevu.Durum = yeniDurum;
+            await context.SaveChangesAsync();
+            return RandevuSonucu.Tamam(randevu);
+        }
+
+        // Hekim muayene notunu girer ve randevu "Tamamlandı" olur.
+        // Tamamlanmış randevuda aynı işlem yalnızca notu günceller.
+        public async Task<RandevuSonucu> MuayeneNotuKaydetAsync(int id, string muayeneNotu, ClaimsPrincipal kullanici)
+        {
+            var randevu = await GetirAsync(id, kullanici);
+            if (randevu == null)
+            {
+                return RandevuSonucu.Yok();
+            }
+            // NotGirebilirMi'deki üç koşulu tek tek kontrol edip nedenini söylüyoruz.
+            if (!kullanici.IsInRole(Roller.Veteriner) ||
+                randevu.Veteriner?.KullaniciId != EvcilHayvanServisi.KullaniciId(kullanici))
+            {
+                return RandevuSonucu.Hatali("Muayene notunu yalnızca randevunun hekimi girebilir.");
+            }
+            if (randevu.Durum != RandevuDurumu.Onaylandi && randevu.Durum != RandevuDurumu.Tamamlandi)
+            {
+                return RandevuSonucu.Hatali("Muayene notu yalnızca onaylanmış randevulara girilebilir.");
+            }
+            if (randevu.BaslangicZamani > DateTime.Now)
+            {
+                return RandevuSonucu.Hatali("Randevu saati gelmeden muayene tamamlanamaz.");
+            }
+
+            randevu.MuayeneNotu = muayeneNotu.Trim();
+            randevu.Durum = RandevuDurumu.Tamamlandi;
             await context.SaveChangesAsync();
             return RandevuSonucu.Tamam(randevu);
         }

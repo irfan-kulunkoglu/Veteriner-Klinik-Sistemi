@@ -1,0 +1,12 @@
+@page
+@* Giriş yapmış ama yetkisi olmayan kullanıcı (ör. üyenin Admin sayfasını açması) buraya yönlendirilir.
+   Sayfanın kodu olmadığı için ayrı bir .cshtml.cs dosyasına gerek yok. *@
+@{
+    ViewData["Title"] = "Erişim Engellendi";
+}
+
+<div class="alert alert-danger">
+    <h1 class="h4">@ViewData["Title"]</h1>
+    <p class="mb-0">Bu sayfayı görüntüleme yetkiniz yok.</p>
+</div>
+<a href="~/" class="btn btn-secondary">Ana Sayfaya Dön</a>

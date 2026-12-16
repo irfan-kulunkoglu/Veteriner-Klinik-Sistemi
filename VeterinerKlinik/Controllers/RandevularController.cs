@@ -158,6 +158,57 @@ namespace VeterinerKlinik.Controllers
             return RedirectToAction(nameof(Details), new { id });
         }
 
+        // GET: /Randevular/MuayeneNotu/5  -> hekim muayeneyi tamamlar (veya notu düzeltir)
+        [Authorize(Roles = Roller.Veteriner)]
+        public async Task<IActionResult> MuayeneNotu(int id)
+        {
+            var randevu = await randevuServisi.GetirAsync(id, User);
+            if (randevu == null)
+            {
+                return NotFound();
+            }
+            if (!RandevuServisi.NotGirebilirMi(randevu, User))
+            {
+                return Forbid();
+            }
+            return View(new MuayeneNotuViewModel { Id = id, MuayeneNotu = randevu.MuayeneNotu, Randevu = randevu });
+        }
+
+        // POST: /Randevular/MuayeneNotu/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = Roller.Veteriner)]
+        public async Task<IActionResult> MuayeneNotu(int id, MuayeneNotuViewModel model)
+        {
+            if (id != model.Id)
+            {
+                return NotFound();
+            }
+
+            if (ModelState.IsValid)
+            {
+                var sonuc = await randevuServisi.MuayeneNotuKaydetAsync(id, model.MuayeneNotu!, User);
+                if (sonuc.Basarili)
+                {
+                    TempData["Mesaj"] = "Muayene notu kaydedildi, randevu tamamlandı.";
+                    return RedirectToAction(nameof(Details), new { id });
+                }
+                if (sonuc.Bulunamadi)
+                {
+                    return NotFound();
+                }
+                ModelState.AddModelError(string.Empty, sonuc.Hata!);
+            }
+
+            // Hata varsa formu, randevu bilgisiyle birlikte yeniden göster.
+            model.Randevu = await randevuServisi.GetirAsync(id, User);
+            if (model.Randevu == null)
+            {
+                return NotFound();
+            }
+            return View(model);
+        }
+
         // GET: /Randevular/Delete/5
         public async Task<IActionResult> Delete(int id)
         {

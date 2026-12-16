@@ -1,0 +1,45 @@
+@model MuayeneNotuViewModel
+@{
+    var r = Model.Randevu!;
+    var tamamlanmis = r.Durum == RandevuDurumu.Tamamlandi;
+    ViewData["Title"] = tamamlanmis ? "Muayene Notunu Düzenle" : "Muayeneyi Tamamla";
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<div class="row">
+    <div class="col-md-7">
+        @* Hangi randevuya not girildiğini görmek için kısa özet *@
+        <div class="card mb-3">
+            <div class="card-body py-2">
+                <strong>@r.EvcilHayvan?.Ad</strong> (@r.EvcilHayvan?.Tur) –
+                @r.Hizmet?.Ad,
+                @r.BaslangicZamani.ToString("dd.MM.yyyy HH:mm")
+            </div>
+        </div>
+
+        <form asp-action="MuayeneNotu" method="post">
+            <input type="hidden" asp-for="Id" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="mb-3">
+                <label asp-for="MuayeneNotu" class="form-label"></label>
+                <textarea asp-for="MuayeneNotu" class="form-control" rows="6"
+                          placeholder="Bulgular, uygulanan tedavi, öneriler..."></textarea>
+                <span asp-validation-for="MuayeneNotu" class="text-danger"></span>
+            </div>
+
+            @if (!tamamlanmis)
+            {
+                <p class="form-text">Kaydettiğinizde randevunun durumu "Tamamlandı" olur.</p>
+            }
+
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
