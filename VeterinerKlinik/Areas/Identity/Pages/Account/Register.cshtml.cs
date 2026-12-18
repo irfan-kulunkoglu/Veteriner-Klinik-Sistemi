@@ -7,19 +7,14 @@ using VeterinerKlinik.Data;
 
 namespace VeterinerKlinik.Areas.Identity.Pages.Account
 {
-    // Identity'nin hazır "Register" sayfası yerine kullanılan kendi kayıt sayfamız.
-    // Aynı yolda (Areas/Identity/Pages/Account/Register) bir sayfa olduğu için Identity bunu kullanır.
-    // Hazır sayfadan tek farkı: kayıt olan kişiye "Uye" rolünü vermesi (ve Türkçe olması).
     [AllowAnonymous]
     public class RegisterModel(
         UserManager<IdentityUser> userManager,
         SignInManager<IdentityUser> signInManager) : PageModel
     {
-        // Formdan gelen alanlar bu nesneye doldurulur.
         [BindProperty]
         public InputModel Input { get; set; } = new();
 
-        // Kayıttan sonra dönülecek adres (ör. giriş gerektiren bir sayfadan gelindiyse).
         public string? ReturnUrl { get; set; }
 
         public class InputModel
@@ -51,7 +46,6 @@ namespace VeterinerKlinik.Areas.Identity.Pages.Account
             ReturnUrl = returnUrl;
             returnUrl ??= Url.Content("~/");
 
-            // Sunucu tarafı doğrulama: attribute kuralları sağlanmadıysa formu hatalarla geri göster.
             if (!ModelState.IsValid)
             {
                 return Page();
@@ -62,18 +56,13 @@ namespace VeterinerKlinik.Areas.Identity.Pages.Account
 
             if (sonuc.Succeeded)
             {
-                // Siteden kayıt olan herkes hayvan sahibidir: "Uye" rolünü veriyoruz.
-                // Admin ve Veteriner rolleri buradan alınamaz; onları admin atar.
                 await userManager.AddToRoleAsync(kullanici, Roller.Uye);
 
                 await signInManager.SignInAsync(kullanici, isPersistent: false);
 
-                // LocalRedirect yalnızca kendi sitemizdeki adreslere yönlendirir.
-                // Böylece returnUrl'e dışarıdan kötü niyetli bir site adresi yazılamaz.
                 return LocalRedirect(returnUrl);
             }
 
-            // Örn. "bu e-posta zaten kayıtlı" gibi Identity hatalarını forma ekle.
             foreach (var hata in sonuc.Errors)
             {
                 ModelState.AddModelError(string.Empty, hata.Description);

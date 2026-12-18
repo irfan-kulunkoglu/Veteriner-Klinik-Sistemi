@@ -2,13 +2,8 @@ using Microsoft.AspNetCore.Identity;
 
 namespace VeterinerKlinik.Helpers
 {
-    // Identity, kullanıcı oluştururken çıkan hataları (aynı e-posta, kısa parola...) İngilizce üretir.
-    // Bu mesajlar IdentityErrorDescriber sınıfından gelir. Alt sınıf yazıp ilgili metotları
-    // ezerek (override) Türkçe mesaj veriyoruz. Program.cs'de AddErrorDescriber ile kaydedilir.
-    // Yalnızca bu projede kullanıcının karşılaşabileceği hatalar Türkçeleştirildi.
     public class TurkceIdentityHatalari : IdentityErrorDescriber
     {
-        // Projede kullanıcı adı = e-posta olduğu için ikisi de aynı mesajı verir.
         public override IdentityError DuplicateUserName(string userName) =>
             new() { Code = nameof(DuplicateUserName), Description = $"{userName} adresiyle zaten bir hesap var." };
 

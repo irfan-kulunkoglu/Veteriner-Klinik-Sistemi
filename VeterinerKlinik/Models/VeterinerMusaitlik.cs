@@ -2,9 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VeterinerKlinik.Models
 {
-    // Bir hekimin haftanın belirli bir gününde çalıştığı saat aralığı.
-    // Örnek: Ali Hekim, Pazartesi 09:00 - 13:00.
-    // Randevu yalnızca bu aralıkların içine alınabilecek.
     public class VeterinerMusaitlik : IValidatableObject
     {
         public int Id { get; set; }

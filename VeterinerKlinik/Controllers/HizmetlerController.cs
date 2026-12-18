@@ -6,12 +6,9 @@ using VeterinerKlinik.Models;
 
 namespace VeterinerKlinik.Controllers
 {
-    // Hizmet CRUD. Ekleme/düzenleme/silme yalnızca Admin'e açık;
-    // liste ve detay herkese açık (ziyaretçi fiyatları görebilsin).
     [Authorize(Roles = Roller.Admin)]
     public class HizmetlerController(ApplicationDbContext context) : Controller
     {
-        // GET: /Hizmetler
         [AllowAnonymous]
         public async Task<IActionResult> Index()
         {
@@ -21,11 +18,9 @@ namespace VeterinerKlinik.Controllers
             return View(hizmetler);
         }
 
-        // GET: /Hizmetler/Details/5
         [AllowAnonymous]
         public async Task<IActionResult> Details(int id)
         {
-            // Include: hizmeti verebilen veterinerleri de aynı sorguda getir (JOIN).
             var hizmet = await context.Hizmetler
                 .Include(h => h.Veterinerler)
                 .FirstOrDefaultAsync(h => h.Id == id);
@@ -37,15 +32,11 @@ namespace VeterinerKlinik.Controllers
             return View(hizmet);
         }
 
-        // GET: /Hizmetler/Create
         public IActionResult Create()
         {
             return View();
         }
 
-        // POST: /Hizmetler/Create
-        // [Bind]: formdan yalnızca bu alanlar alınır (overposting'e karşı).
-        // [ValidateAntiForgeryToken]: formun gerçekten bizim sitemizden gönderildiğini doğrular (CSRF'e karşı).
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Ad,SureDakika,Ucret")] Hizmet hizmet)
@@ -61,7 +52,6 @@ namespace VeterinerKlinik.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // GET: /Hizmetler/Edit/5
         public async Task<IActionResult> Edit(int id)
         {
             var hizmet = await context.Hizmetler.FindAsync(id);
@@ -72,12 +62,10 @@ namespace VeterinerKlinik.Controllers
             return View(hizmet);
         }
 
-        // POST: /Hizmetler/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, [Bind("Id,Ad,SureDakika,Ucret")] Hizmet hizmet)
         {
-            // Adres çubuğundaki id ile formdaki id farklıysa istek değiştirilmiş demektir.
             if (id != hizmet.Id)
             {
                 return NotFound();
@@ -93,7 +81,6 @@ namespace VeterinerKlinik.Controllers
                 return NotFound();
             }
 
-            // Not: Mevcut randevuların süre ve ücreti randevuya kopyalandığı için bu değişiklikten etkilenmez.
             mevcut.Ad = hizmet.Ad;
             mevcut.SureDakika = hizmet.SureDakika;
             mevcut.Ucret = hizmet.Ucret;
@@ -103,7 +90,6 @@ namespace VeterinerKlinik.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // GET: /Hizmetler/Delete/5  -> "Emin misiniz?" sayfası
         public async Task<IActionResult> Delete(int id)
         {
             var hizmet = await context.Hizmetler.FindAsync(id);
@@ -112,13 +98,10 @@ namespace VeterinerKlinik.Controllers
                 return NotFound();
             }
 
-            // Randevusu olan hizmet silinemez (DbContext'te Restrict). Kullanıcıya önceden söyleyelim.
             ViewBag.RandevuSayisi = await context.Randevular.CountAsync(r => r.HizmetId == id);
             return View(hizmet);
         }
 
-        // POST: /Hizmetler/Delete/5
-        // GET ve POST aynı parametreye sahip olamayacağı için metodun adı farklı, ActionName ile "Delete" yapılıyor.
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)

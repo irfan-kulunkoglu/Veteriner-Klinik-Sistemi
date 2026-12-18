@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VeterinerKlinik.Dtos
 {
-    // POST /api/giris isteğinin gövdesi: { "email": "...", "sifre": "..." }
     public class GirisDto
     {
         [Required(ErrorMessage = "E-posta zorunludur.")]

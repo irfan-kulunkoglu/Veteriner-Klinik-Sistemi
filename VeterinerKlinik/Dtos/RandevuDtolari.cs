@@ -4,7 +4,6 @@ using VeterinerKlinik.Models;
 
 namespace VeterinerKlinik.Dtos
 {
-    // API'nin döndürdüğü randevu. İlişkili kayıtların yalnızca adları verilir.
     public record RandevuDto(
         int Id,
         string EvcilHayvan,
@@ -17,7 +16,6 @@ namespace VeterinerKlinik.Dtos
         string Durum,
         string? MuayeneNotu)
     {
-        // Not: randevu EvcilHayvan, Hizmet ve Veteriner Include edilerek yüklenmiş olmalı.
         public static RandevuDto Donustur(Randevu r) => new(
             r.Id,
             r.EvcilHayvan?.Ad ?? "",
@@ -31,8 +29,6 @@ namespace VeterinerKlinik.Dtos
             r.MuayeneNotu);
     }
 
-    // POST /api/randevular isteğinin gövdesi (JSON). [ApiController] bu kurallar
-    // sağlanmazsa action'a hiç girmeden otomatik 400 Bad Request döner.
     public class RandevuOlusturDto
     {
         [Required(ErrorMessage = "EvcilHayvanId zorunludur.")]
@@ -48,8 +44,6 @@ namespace VeterinerKlinik.Dtos
         public DateTime? BaslangicZamani { get; set; }
     }
 
-    // GET /api/randevular/uygun-saatler cevabı:
-    // seçilen gün ve hizmet için boş saati olan hekimler ve boş başlangıç saatleri.
     public record UygunSaatlerDto(
         int HizmetId,
         string HizmetAdi,
@@ -60,6 +54,5 @@ namespace VeterinerKlinik.Dtos
 
     public record UygunHekimDto(int VeterinerId, string AdSoyad, List<string> BosSaatler);
 
-    // Hata cevaplarında kullanılan basit gövde: { "hata": "..." }
     public record HataDto(string Hata);
 }

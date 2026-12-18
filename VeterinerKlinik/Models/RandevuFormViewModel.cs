@@ -2,10 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VeterinerKlinik.Models
 {
-    // Randevu alma/düzenleme formunun modeli.
-    // Kullanıcı yalnızca bu 4 alanı seçer; süre, ücret, durum ve oluşturulma tarihi
-    // sunucuda (RandevuServisi) belirlenir. Bu yüzden entity yerine küçük bir form modeli.
-    // Alanlar nullable (int?): açılır listede "Seçiniz" bırakılırsa "zorunlu" hatası verilebilsin.
     public class RandevuFormViewModel
     {
         public int Id { get; set; }

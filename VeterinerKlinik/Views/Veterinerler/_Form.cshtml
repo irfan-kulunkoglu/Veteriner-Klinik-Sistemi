@@ -1,5 +1,4 @@
 @model VeterinerFormViewModel
-@* Create ve Edit sayfalarının ortak alanları. *@
 
 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
@@ -20,8 +19,6 @@
     {
         <p class="text-muted">Önce <a asp-controller="Hizmetler" asp-action="Create">hizmet ekleyin</a>.</p>
     }
-    @* Hepsi aynı name'e (SeciliHizmetIdleri) sahip checkbox'lar. İşaretlenenlerin value'ları
-       (hizmet Id'leri) form gönderilince List<int> SeciliHizmetIdleri'ne dolar. *@
     @foreach (var hizmet in Model.TumHizmetler)
     {
         <div class="form-check">

@@ -46,8 +46,6 @@
 <div class="d-flex flex-wrap gap-2">
     <a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>
 
-    @* Onay / ret düğmeleri yalnızca yetkili kişiye ve randevu beklerken görünür.
-       Asıl kontrol yine serviste yapılır. *@
     @if (Model.Durum == RandevuDurumu.Bekliyor && RandevuServisi.OnaylayabilirMi(Model, User))
     {
         <form asp-action="Onayla" asp-route-id="@Model.Id" method="post">

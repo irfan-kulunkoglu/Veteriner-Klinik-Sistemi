@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace VeterinerKlinik.Models
 {
-    // Bir üyeye (hayvan sahibine) ait evcil hayvan. Bir üyenin birden fazla hayvanı olabilir.
     public class EvcilHayvan : IValidatableObject
     {
         public int Id { get; set; }
@@ -18,13 +17,12 @@ namespace VeterinerKlinik.Models
         [Required(ErrorMessage = "Tür zorunludur.")]
         [StringLength(50, ErrorMessage = "Tür en fazla 50 karakter olabilir.")]
         [Display(Name = "Tür")]
-        public string Tur { get; set; } = string.Empty;   // Kedi, Köpek, Kuş...
+        public string Tur { get; set; } = string.Empty;
 
         [StringLength(50, ErrorMessage = "Irk en fazla 50 karakter olabilir.")]
         [Display(Name = "Irk")]
-        public string? Irk { get; set; }                   // Bilinmeyebilir, bu yüzden isteğe bağlı
+        public string? Irk { get; set; }
 
-        // DateOnly: yalnızca tarih (saat yok).
         [Required(ErrorMessage = "Doğum tarihi zorunludur.")]
         [DataType(DataType.Date)]
         [Display(Name = "Doğum Tarihi")]
@@ -36,16 +34,11 @@ namespace VeterinerKlinik.Models
         [Display(Name = "Kilo (kg)")]
         public decimal Kilo { get; set; }
 
-        // Fotoğrafın kendisi değil, wwwroot altındaki dosya yolu saklanır. İsteğe bağlı.
-        // Formdan değil, yüklenen dosyadan sunucuda atanır.
         [ValidateNever]
         [StringLength(255)]
         [Display(Name = "Fotoğraf")]
         public string? FotografYolu { get; set; }
 
-        // Sahibin Identity kullanıcı Id'si. Sahiplik kontrolü bu alan üzerinden yapılacak.
-        // Formdan alınmaz; giriş yapmış kullanıcıdan sunucuda atanır (aksi halde kullanıcı
-        // formu değiştirip hayvanı başkasının üzerine kaydedebilirdi).
         [ValidateNever]
         public string SahipId { get; set; } = string.Empty;
 

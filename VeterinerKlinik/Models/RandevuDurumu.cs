@@ -2,8 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VeterinerKlinik.Models
 {
-    // Randevunun yaşam döngüsü. Veritabanında sayı olarak saklanır (Bekliyor = 0, ...).
-    // Display adları sayfalarda Türkçe karakterli göstermek için.
     public enum RandevuDurumu
     {
         [Display(Name = "Bekliyor")]

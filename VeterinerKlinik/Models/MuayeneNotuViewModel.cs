@@ -3,8 +3,6 @@ using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
 namespace VeterinerKlinik.Models
 {
-    // Hekimin muayene notu formu. Formdan yalnızca Id ve not gelir;
-    // Randevu, sayfanın üstünde bilgi göstermek için sunucuda doldurulur.
     public class MuayeneNotuViewModel
     {
         public int Id { get; set; }

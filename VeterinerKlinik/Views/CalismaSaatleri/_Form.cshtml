@@ -4,7 +4,6 @@
 
 <div class="mb-3">
     <label asp-for="Gun" class="form-label"></label>
-    @* Seçenekler controller'da ViewBag.Gunler ile hazırlanır (Türkçe gün adları). *@
     <select asp-for="Gun" asp-items="ViewBag.Gunler" class="form-select"></select>
     <span asp-validation-for="Gun" class="text-danger"></span>
 </div>

@@ -7,21 +7,17 @@ using VeterinerKlinik.Services;
 
 namespace VeterinerKlinik.Controllers
 {
-    // Randevu sayfaları. Controller yalnızca formu alır, servisi çağırır ve sonucu gösterir;
-    // "uygun mu, yetkisi var mı" kararlarının hepsi RandevuServisi'nde.
     [Authorize]
     public class RandevularController(
         RandevuServisi randevuServisi,
         EvcilHayvanServisi hayvanServisi,
         ApplicationDbContext context) : Controller
     {
-        // GET: /Randevular  -> rolüne göre: üye kendi, hekim kendisine alınan, admin tüm randevular
         public async Task<IActionResult> Index()
         {
             return View(await randevuServisi.ListeleAsync(User));
         }
 
-        // GET: /Randevular/Details/5
         public async Task<IActionResult> Details(int id)
         {
             var randevu = await randevuServisi.GetirAsync(id, User);
@@ -32,7 +28,6 @@ namespace VeterinerKlinik.Controllers
             return View(randevu);
         }
 
-        // GET: /Randevular/Create  -> randevuyu hayvan sahibi (üye) alır
         [Authorize(Roles = Roller.Uye)]
         public async Task<IActionResult> Create()
         {
@@ -40,7 +35,6 @@ namespace VeterinerKlinik.Controllers
             return View(new RandevuFormViewModel());
         }
 
-        // POST: /Randevular/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = Roller.Uye)]
@@ -58,7 +52,6 @@ namespace VeterinerKlinik.Controllers
                     return RedirectToAction(nameof(Details), new { id = sonuc.Randevu!.Id });
                 }
 
-                // Uygun değilse servis nedenini söyler; formun üstünde gösteriyoruz.
                 ModelState.AddModelError(string.Empty, sonuc.Hata!);
             }
 
@@ -66,7 +59,6 @@ namespace VeterinerKlinik.Controllers
             return View(model);
         }
 
-        // GET: /Randevular/Edit/5  -> bekleyen randevunun saatini/hekimini/hizmetini değiştirme
         public async Task<IActionResult> Edit(int id)
         {
             var randevu = await randevuServisi.GetirAsync(id, User);
@@ -91,7 +83,6 @@ namespace VeterinerKlinik.Controllers
             });
         }
 
-        // POST: /Randevular/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, RandevuFormViewModel model)
@@ -101,7 +92,6 @@ namespace VeterinerKlinik.Controllers
                 return NotFound();
             }
 
-            // Hayvan düzenlemede değiştirilemez; formda gönderilmiyor, doğrulamadan çıkar.
             ModelState.Remove(nameof(RandevuFormViewModel.EvcilHayvanId));
 
             if (ModelState.IsValid)
@@ -127,13 +117,11 @@ namespace VeterinerKlinik.Controllers
             return View(model);
         }
 
-        // POST: /Randevular/Onayla/5  (Admin veya randevunun hekimi)
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = Roller.Admin + "," + Roller.Veteriner)]
         public Task<IActionResult> Onayla(int id) => DurumDegistir(id, RandevuDurumu.Onaylandi, "Randevu onaylandı.");
 
-        // POST: /Randevular/Reddet/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = Roller.Admin + "," + Roller.Veteriner)]
@@ -148,7 +136,6 @@ namespace VeterinerKlinik.Controllers
             }
             else
             {
-                // Görme yetkisi olmayan randevu için servis "bulunamadı" der -> 404 (başkasının randevusu ifşa olmaz)
                 if (sonuc.Bulunamadi)
                 {
                     return NotFound();
@@ -158,7 +145,6 @@ namespace VeterinerKlinik.Controllers
             return RedirectToAction(nameof(Details), new { id });
         }
 
-        // GET: /Randevular/MuayeneNotu/5  -> hekim muayeneyi tamamlar (veya notu düzeltir)
         [Authorize(Roles = Roller.Veteriner)]
         public async Task<IActionResult> MuayeneNotu(int id)
         {
@@ -174,7 +160,6 @@ namespace VeterinerKlinik.Controllers
             return View(new MuayeneNotuViewModel { Id = id, MuayeneNotu = randevu.MuayeneNotu, Randevu = randevu });
         }
 
-        // POST: /Randevular/MuayeneNotu/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = Roller.Veteriner)]
@@ -200,7 +185,6 @@ namespace VeterinerKlinik.Controllers
                 ModelState.AddModelError(string.Empty, sonuc.Hata!);
             }
 
-            // Hata varsa formu, randevu bilgisiyle birlikte yeniden göster.
             model.Randevu = await randevuServisi.GetirAsync(id, User);
             if (model.Randevu == null)
             {
@@ -209,7 +193,6 @@ namespace VeterinerKlinik.Controllers
             return View(model);
         }
 
-        // GET: /Randevular/Delete/5
         public async Task<IActionResult> Delete(int id)
         {
             var randevu = await randevuServisi.GetirAsync(id, User);
@@ -224,7 +207,6 @@ namespace VeterinerKlinik.Controllers
             return View(randevu);
         }
 
-        // POST: /Randevular/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
@@ -243,10 +225,9 @@ namespace VeterinerKlinik.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // Formdaki açılır listelerin verileri (yalnızca okuma).
         private async Task FormListeleriniHazirla()
         {
-            ViewBag.Hayvanlar = await hayvanServisi.ListeleAsync(User);   // üyenin kendi hayvanları
+            ViewBag.Hayvanlar = await hayvanServisi.ListeleAsync(User);
             ViewBag.Hizmetler = await context.Hizmetler.OrderBy(h => h.Ad).ToListAsync();
             ViewBag.Veterinerler = await context.Veterinerler
                 .Include(v => v.Hizmetler)

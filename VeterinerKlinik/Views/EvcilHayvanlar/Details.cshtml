@@ -4,7 +4,6 @@
     ViewData["Title"] = Model.Ad;
     var bugun = DateOnly.FromDateTime(DateTime.Today);
 
-    // Yaşı ay cinsinden hesapla, sonra "2 yaş 3 ay" biçiminde yaz.
     int ay = (bugun.Year - Model.DogumTarihi.Year) * 12 + bugun.Month - Model.DogumTarihi.Month;
     if (bugun.Day < Model.DogumTarihi.Day) ay--;
     var yas = ay >= 12 ? $"{ay / 12} yaş {ay % 12} ay" : $"{Math.Max(ay, 0)} ay";
@@ -78,7 +77,6 @@ else
                         @if (a.SonrakiDozTarihi is DateOnly sonraki)
                         {
                             <text>@sonraki.ToString("dd.MM.yyyy")</text>
-                            // Sonraki dozun durumuna göre küçük bir etiket (kural AsiServisi'nde, API de aynısını kullanır)
                             var dozDurumu = VeterinerKlinik.Services.AsiServisi.DozDurumu(sonraki, bugun);
                             if (dozDurumu == VeterinerKlinik.Services.AsiServisi.Gecikti)
                             {
@@ -107,7 +105,6 @@ else
     </table>
 }
 
-@* Hasta takibi: hekimlerin tamamlanan randevulara girdiği muayene notları, yeniden eskiye. *@
 <h2 class="h4 mt-4">Muayene Geçmişi</h2>
 
 @if (!Model.Randevular.Any())

@@ -1,5 +1,3 @@
-@* Bir işlemden sonra (ekleme, silme...) TempData ile taşınan bilgi/hata mesajını gösterir.
-   TempData bir sonraki isteğe kadar yaşar; bu yüzden RedirectToAction'dan sonra da okunabilir. *@
 @if (TempData["Mesaj"] is string mesaj)
 {
     <div class="alert alert-success alert-dismissible fade show" role="alert">

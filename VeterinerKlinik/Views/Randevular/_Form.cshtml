@@ -3,7 +3,6 @@
     var hizmetler = (List<Hizmet>)ViewBag.Hizmetler;
     var veterinerler = (List<Veteriner>)ViewBag.Veterinerler;
 }
-@* Create ve Edit ortak alanları (hayvan seçimi Create sayfasında). *@
 
 <div class="mb-3">
     <label asp-for="HizmetId" class="form-label"></label>
@@ -17,8 +16,6 @@
     <span asp-validation-for="HizmetId" class="text-danger"></span>
 </div>
 
-@* Boş saat yardımcısı: hizmet + gün seçilince REST API'den (api/randevular/uygun-saatler)
-   boş saatler alınır. Bu gün kutusunun "name"i yok; forma gönderilmez, yalnızca arama içindir. *@
 <div class="mb-3 p-3 bg-light border rounded">
     <label for="gunSecimi" class="form-label">Boş saatleri görmek için gün seçin</label>
     <input type="date" id="gunSecimi" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
@@ -31,8 +28,6 @@
         <option value="">-- Veteriner seçin --</option>
         @foreach (var v in veterinerler)
         {
-            // data-hizmetler: hekimin verdiği hizmetlerin Id'leri ("1,3").
-            // data-musaitlik: seçilince altta gösterilecek çalışma saatleri.
             var musaitlik = string.Join(", ", v.MusaitlikSaatleri
                 .OrderBy(m => Gunler.SiraNo(m.Gun)).ThenBy(m => m.BaslangicSaati)
                 .Select(m => $"{Gunler.Ad(m.Gun)} {m.BaslangicSaati:HH:mm}-{m.BitisSaati:HH:mm}"));

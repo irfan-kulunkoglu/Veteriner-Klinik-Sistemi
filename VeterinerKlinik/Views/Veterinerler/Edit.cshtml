@@ -9,7 +9,6 @@
     <div class="col-md-6">
         <form asp-action="Edit" method="post">
             <input type="hidden" asp-for="Id" />
-            @* E-posta yalnızca bilgi için; form hatayla geri dönerse kaybolmasın diye taşınıyor. *@
             <input type="hidden" asp-for="Email" />
             <partial name="_Form" model="Model" />
 

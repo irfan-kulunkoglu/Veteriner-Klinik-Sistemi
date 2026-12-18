@@ -7,8 +7,6 @@ using VeterinerKlinik.Models;
 
 namespace VeterinerKlinik.Controllers
 {
-    // Kliniğin haftalık çalışma saatleri. Listeyi herkes görür, değişikliği yalnızca Admin yapar.
-    // Kaydı olmayan gün "kapalı" sayılır.
     [Authorize(Roles = Roller.Admin)]
     public class CalismaSaatleriController(ApplicationDbContext context) : Controller
     {
@@ -16,14 +14,12 @@ namespace VeterinerKlinik.Controllers
         public async Task<IActionResult> Index()
         {
             var saatler = await context.CalismaSaatleri.ToListAsync();
-            // Veritabanında Pazar = 0 olduğu için sıralamayı bellekte Pazartesi'den başlatıyoruz.
             return View(saatler.OrderBy(c => Gunler.SiraNo(c.Gun)).ToList());
         }
 
         public IActionResult Create()
         {
             ViewBag.Gunler = Gunler.SecimListesi();
-            // Formu makul varsayılanlarla aç (DayOfWeek'in varsayılanı Pazar olduğu için Pazartesi'yi seçiyoruz).
             return View(new CalismaSaati
             {
                 Gun = DayOfWeek.Monday,
@@ -115,8 +111,6 @@ namespace VeterinerKlinik.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // Aynı gün için ikinci bir kayıt eklenmesin. Veritabanındaki benzersiz indeks de bunu engeller,
-        // ama o durumda kullanıcı hata sayfası görürdü; burada anlaşılır bir mesaj veriyoruz.
         private async Task GunTekrariniKontrolEt(CalismaSaati saat)
         {
             bool varMi = await context.CalismaSaatleri.AnyAsync(c => c.Gun == saat.Gun && c.Id != saat.Id);

@@ -6,15 +6,11 @@ using VeterinerKlinik.Services;
 
 namespace VeterinerKlinik.Controllers
 {
-    // Aşı kaydı ekleme/düzenleme/silme yalnızca klinik personeline (Admin, Veteriner) açık.
-    // Aşıların listelenmesi (Read) evcil hayvanın detay sayfasında yapılır; orayı sahibi de görür.
-    // Roles = "Admin,Veteriner": virgül "veya" anlamına gelir.
     [Authorize(Roles = Roller.Admin + "," + Roller.Veteriner)]
     public class AsiKayitlariController(
         AsiServisi asiServisi,
         EvcilHayvanServisi hayvanServisi) : Controller
     {
-        // GET: /AsiKayitlari/Create?hayvanId=5
         public async Task<IActionResult> Create(int hayvanId)
         {
             var hayvan = await hayvanServisi.GetirAsync(hayvanId, User);
@@ -30,12 +26,10 @@ namespace VeterinerKlinik.Controllers
             });
         }
 
-        // POST: /AsiKayitlari/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("EvcilHayvanId,AsiAdi,YapildigiTarih,SonrakiDozTarihi")] AsiKaydi asi)
         {
-            // Formdaki hayvan Id'si değiştirilmiş olabilir; hayvanın gerçekten var olduğunu kontrol et.
             var hayvan = await hayvanServisi.GetirAsync(asi.EvcilHayvanId, User);
             if (hayvan == null)
             {
@@ -52,7 +46,6 @@ namespace VeterinerKlinik.Controllers
             return RedirectToAction("Details", "EvcilHayvanlar", new { id = asi.EvcilHayvanId });
         }
 
-        // GET: /AsiKayitlari/Edit/3
         public async Task<IActionResult> Edit(int id)
         {
             var asi = await asiServisi.GetirAsync(id, User);
@@ -64,8 +57,6 @@ namespace VeterinerKlinik.Controllers
             return View(asi);
         }
 
-        // POST: /AsiKayitlari/Edit/3
-        // Aşının hangi hayvana ait olduğu değiştirilemez; bu yüzden EvcilHayvanId Bind'da yok.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, [Bind("Id,AsiAdi,YapildigiTarih,SonrakiDozTarihi")] AsiKaydi form)
@@ -96,7 +87,6 @@ namespace VeterinerKlinik.Controllers
             return RedirectToAction("Details", "EvcilHayvanlar", new { id = asi.EvcilHayvanId });
         }
 
-        // GET: /AsiKayitlari/Delete/3
         public async Task<IActionResult> Delete(int id)
         {
             var asi = await asiServisi.GetirAsync(id, User);
@@ -107,7 +97,6 @@ namespace VeterinerKlinik.Controllers
             return View(asi);
         }
 
-        // POST: /AsiKayitlari/Delete/3
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)

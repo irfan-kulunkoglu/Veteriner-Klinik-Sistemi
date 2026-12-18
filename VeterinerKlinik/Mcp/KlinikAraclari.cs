@@ -9,15 +9,6 @@ using VeterinerKlinik.Services;
 
 namespace VeterinerKlinik.Mcp
 {
-    // MCP (Model Context Protocol) araçları: bir yapay zekâ istemcisinin (ör. Claude, MCP Inspector)
-    // çağırabileceği fonksiyonlar. Her [McpServerTool] metodu bir araçtır.
-    //  - [Description] metinleri yapay zekâya gösterilir; aracı ne zaman ve nasıl kullanacağını buradan anlar.
-    //  - Metot parametreleri, yapay zekânın gönderdiği argümanlardır (JSON'dan okunur).
-    //  - Dönen nesne JSON'a çevrilip istemciye gönderilir.
-    //  - McpException fırlatılırsa mesajı istemciye hata olarak AYNEN gider (çakışma nedeni gibi).
-    //
-    // İŞ KURALLARI BURADA YOK: araçlar MVC sayfalarının ve REST API'nin kullandığı servisleri çağırır.
-    // Sınıfın bir örneği her araç çağrısında yeniden oluşturulur; servisler constructor'dan (DI) gelir.
     [McpServerToolType]
     public class KlinikAraclari(
         RandevuServisi randevuServisi,
@@ -26,8 +17,6 @@ namespace VeterinerKlinik.Mcp
         ApplicationDbContext context,
         IHttpContextAccessor httpContextAccessor)
     {
-        // Aracı çağıran kullanıcı: /mcp ucu yalnızca geçerli bir erişim anahtarıyla açılır (Program.cs);
-        // anahtarın içindeki kullanıcı Id'si ve roller burada ClaimsPrincipal olarak gelir.
         private ClaimsPrincipal Kullanici =>
             httpContextAccessor.HttpContext?.User ?? throw new McpException("Kullanıcı bilgisi alınamadı.");
 
@@ -83,7 +72,6 @@ namespace VeterinerKlinik.Mcp
                 throw new McpException("Randevuyu yalnızca üye hesapları kendi hayvanları için alabilir.");
             }
 
-            // Hayvanı adından bul (yalnızca kullanıcının kendi hayvanları arasında).
             var hayvanlar = await hayvanServisi.AdaGoreBulAsync(hayvanAdi, kullanici);
             if (hayvanlar.Count == 0)
             {
@@ -96,7 +84,6 @@ namespace VeterinerKlinik.Mcp
                 throw new McpException($"\"{hayvanAdi}\" adında birden fazla hayvanınız var; lütfen sitede randevu alın.");
             }
 
-            // Çakışma ve müsaitlik kontrolü dahil bütün kurallar serviste (MVC ve API ile aynı kod).
             var sonuc = await randevuServisi.OlusturAsync(hayvanlar[0].Id, hizmetId, veterinerId, baslangic, kullanici);
             if (!sonuc.Basarili)
             {

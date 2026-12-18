@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace VeterinerKlinik.Models
 {
-    // Bir evcil hayvan için, belirli bir hekimden, belirli bir hizmet için alınan randevu.
     public class Randevu
     {
         public int Id { get; set; }
@@ -21,14 +20,10 @@ namespace VeterinerKlinik.Models
         public int VeterinerId { get; set; }
         public Veteriner? Veteriner { get; set; }
 
-        // Randevunun başlangıcı. Bitiş = BaslangicZamani + SureDakika (çakışma kontrolünde kullanılacak).
         [DataType(DataType.DateTime)]
         [Display(Name = "Tarih / Saat")]
         public DateTime BaslangicZamani { get; set; }
 
-        // Süre ve ücret, randevu oluşturulurken hizmetten KOPYALANIR.
-        // Böylece hizmetin fiyatı veya süresi sonradan değişirse eski randevular etkilenmez.
-        // Kullanıcı girmez, sunucu atar.
         [ValidateNever]
         [Display(Name = "Süre (dakika)")]
         public int SureDakika { get; set; }
@@ -38,11 +33,9 @@ namespace VeterinerKlinik.Models
         [Display(Name = "Ücret (TL)")]
         public decimal Ucret { get; set; }
 
-        // Her randevu "Bekliyor" olarak başlar; Admin veya ilgili hekim onaylar/reddeder.
         [Display(Name = "Durum")]
         public RandevuDurumu Durum { get; set; } = RandevuDurumu.Bekliyor;
 
-        // Randevu tamamlandıktan sonra hekimin girdiği not.
         [StringLength(2000, ErrorMessage = "Muayene notu en fazla 2000 karakter olabilir.")]
         [DataType(DataType.MultilineText)]
         [Display(Name = "Muayene Notu")]

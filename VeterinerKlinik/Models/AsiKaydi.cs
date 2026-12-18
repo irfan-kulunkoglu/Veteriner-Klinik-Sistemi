@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
 namespace VeterinerKlinik.Models
 {
-    // Bir evcil hayvana yapılmış aşı.
     public class AsiKaydi : IValidatableObject
     {
         public int Id { get; set; }
@@ -24,8 +23,6 @@ namespace VeterinerKlinik.Models
         [Display(Name = "Yapıldığı Tarih")]
         public DateOnly YapildigiTarih { get; set; }
 
-        // Tek dozluk aşılarda sonraki doz olmayabilir, bu yüzden nullable (DateOnly?).
-        // "Yaklaşan aşılar" sorgusu bu alana göre yapılacak.
         [DataType(DataType.Date)]
         [Display(Name = "Sonraki Doz Tarihi")]
         public DateOnly? SonrakiDozTarihi { get; set; }

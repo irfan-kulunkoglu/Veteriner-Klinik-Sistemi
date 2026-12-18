@@ -11,7 +11,6 @@
         <form method="post" asp-route-returnUrl="@Model.ReturnUrl">
             <p>Evcil hayvanlarınızı kaydetmek ve randevu almak için hesap oluşturun.</p>
 
-            @* Belirli bir alana ait olmayan hatalar (ör. e-posta zaten kayıtlı) burada görünür. *@
             <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
 
             <div class="form-floating mb-3">
@@ -37,7 +36,6 @@
     </div>
 </div>
 
-@* İstemci tarafı doğrulama: jQuery Validation, modeldeki attribute'lara göre formu tarayıcıda kontrol eder. *@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }

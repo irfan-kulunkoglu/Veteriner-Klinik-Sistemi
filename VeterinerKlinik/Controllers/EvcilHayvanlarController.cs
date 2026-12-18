@@ -6,27 +6,22 @@ using VeterinerKlinik.Services;
 
 namespace VeterinerKlinik.Controllers
 {
-    // Evcil hayvan CRUD. Giriş yapmış herkes girebilir; KİMİN NEYİ görebileceğine
-    // controller değil EvcilHayvanServisi karar verir (sahiplik kontrolü orada).
     [Authorize]
     public class EvcilHayvanlarController(
         EvcilHayvanServisi hayvanServisi,
         IWebHostEnvironment ortam) : Controller
     {
-        private const long EnBuyukFotografBoyutu = 2 * 1024 * 1024;   // 2 MB
+        private const long EnBuyukFotografBoyutu = 2 * 1024 * 1024;
         private static readonly string[] IzinliUzantilar = [".jpg", ".jpeg", ".png", ".webp"];
 
-        // GET: /EvcilHayvanlar  -> üye kendi hayvanlarını, personel hepsini görür
         public async Task<IActionResult> Index()
         {
             return View(await hayvanServisi.ListeleAsync(User));
         }
 
-        // GET: /EvcilHayvanlar/Details/5
         public async Task<IActionResult> Details(int id)
         {
             var hayvan = await hayvanServisi.GetirAsync(id, User);
-            // Başka üyenin hayvanının id'si yazılırsa servis null döner -> 404.
             if (hayvan == null)
             {
                 return NotFound();
@@ -34,15 +29,12 @@ namespace VeterinerKlinik.Controllers
             return View(hayvan);
         }
 
-        // GET: /EvcilHayvanlar/Create  -> hayvanı yalnızca sahibi (üye) ekler
         [Authorize(Roles = Roller.Uye)]
         public IActionResult Create()
         {
             return View(new EvcilHayvan { DogumTarihi = DateOnly.FromDateTime(DateTime.Today) });
         }
 
-        // POST: /EvcilHayvanlar/Create
-        // fotograf: formdaki <input type="file" name="fotograf"> alanı (isteğe bağlı).
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = Roller.Uye)]
@@ -59,13 +51,11 @@ namespace VeterinerKlinik.Controllers
                 hayvan.FotografYolu = await FotografiKaydet(fotograf);
             }
 
-            // Sahibi servis atar: giriş yapan kullanıcı.
             await hayvanServisi.EkleAsync(hayvan, User);
             TempData["Mesaj"] = $"{hayvan.Ad} kaydedildi.";
             return RedirectToAction(nameof(Details), new { id = hayvan.Id });
         }
 
-        // GET: /EvcilHayvanlar/Edit/5
         public async Task<IActionResult> Edit(int id)
         {
             var hayvan = await hayvanServisi.GetirAsync(id, User);
@@ -73,7 +63,6 @@ namespace VeterinerKlinik.Controllers
             {
                 return NotFound();
             }
-            // Görebiliyor ama değiştiremiyor (ör. veteriner) -> "Erişim engellendi"
             if (!EvcilHayvanServisi.DuzenleyebilirMi(hayvan, User))
             {
                 return Forbid();
@@ -81,7 +70,6 @@ namespace VeterinerKlinik.Controllers
             return View(hayvan);
         }
 
-        // POST: /EvcilHayvanlar/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, [Bind("Id,Ad,Tur,Irk,DogumTarihi,Kilo")] EvcilHayvan form,
@@ -92,7 +80,6 @@ namespace VeterinerKlinik.Controllers
                 return NotFound();
             }
 
-            // Formdan gelen id'ye güvenmiyoruz: kaydı sahiplik kuralıyla veritabanından tekrar alıyoruz.
             var hayvan = await hayvanServisi.GetirAsync(id, User);
             if (hayvan == null)
             {
@@ -106,7 +93,7 @@ namespace VeterinerKlinik.Controllers
             FotografiDogrula(fotograf);
             if (!ModelState.IsValid)
             {
-                form.FotografYolu = hayvan.FotografYolu;   // sayfada mevcut fotoğraf görünmeye devam etsin
+                form.FotografYolu = hayvan.FotografYolu;
                 return View(form);
             }
 
@@ -127,7 +114,6 @@ namespace VeterinerKlinik.Controllers
             return RedirectToAction(nameof(Details), new { id });
         }
 
-        // GET: /EvcilHayvanlar/Delete/5
         public async Task<IActionResult> Delete(int id)
         {
             var hayvan = await hayvanServisi.GetirAsync(id, User);
@@ -143,7 +129,6 @@ namespace VeterinerKlinik.Controllers
             return View(hayvan);
         }
 
-        // POST: /EvcilHayvanlar/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
@@ -157,7 +142,6 @@ namespace VeterinerKlinik.Controllers
             {
                 return Forbid();
             }
-            // Randevu geçmişi kaybolmasın diye randevusu olan hayvan silinmez.
             if (await hayvanServisi.RandevusuVarMiAsync(id))
             {
                 TempData["Hata"] = $"{hayvan.Ad} adına randevu kaydı olduğu için silinemez.";
@@ -165,14 +149,11 @@ namespace VeterinerKlinik.Controllers
             }
 
             FotografiSil(hayvan.FotografYolu);
-            await hayvanServisi.SilAsync(hayvan);   // aşı kayıtları cascade ile silinir
+            await hayvanServisi.SilAsync(hayvan);
             TempData["Mesaj"] = $"{hayvan.Ad} silindi.";
             return RedirectToAction(nameof(Index));
         }
 
-        // ---------------- Fotoğraf yardımcıları ----------------
-
-        // Dosya türü ve boyutu sunucuda kontrol edilir (tarayıcıdaki "accept" kolayca atlatılabilir).
         private void FotografiDogrula(IFormFile? fotograf)
         {
             if (fotograf == null)
@@ -190,9 +171,6 @@ namespace VeterinerKlinik.Controllers
             }
         }
 
-        // Dosya, wwwroot/uploads/hayvanlar klasörüne rastgele (Guid) bir adla kaydedilir.
-        // Kullanıcının verdiği dosya adı kullanılmaz: aynı adlı dosyalar çakışmasın ve
-        // "../../" gibi zararlı adlarla başka klasörlere yazılamasın.
         private async Task<string> FotografiKaydet(IFormFile fotograf)
         {
             var klasor = Path.Combine(ortam.WebRootPath, "uploads", "hayvanlar");
@@ -202,7 +180,7 @@ namespace VeterinerKlinik.Controllers
             await using var akis = System.IO.File.Create(Path.Combine(klasor, dosyaAdi));
             await fotograf.CopyToAsync(akis);
 
-            return "/uploads/hayvanlar/" + dosyaAdi;   // veritabanına yazılacak, <img src> için kullanılacak yol
+            return "/uploads/hayvanlar/" + dosyaAdi;
         }
 
         private void FotografiSil(string? yol)

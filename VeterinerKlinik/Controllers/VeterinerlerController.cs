@@ -8,13 +8,11 @@ using VeterinerKlinik.Models;
 
 namespace VeterinerKlinik.Controllers
 {
-    // Veteriner CRUD + müsaitlik saatleri. Liste ve detay herkese açık, değişiklikler yalnızca Admin'e.
     [Authorize(Roles = Roller.Admin)]
     public class VeterinerlerController(
         ApplicationDbContext context,
         UserManager<IdentityUser> userManager) : Controller
     {
-        // GET: /Veterinerler
         [AllowAnonymous]
         public async Task<IActionResult> Index()
         {
@@ -25,7 +23,6 @@ namespace VeterinerKlinik.Controllers
             return View(veterinerler);
         }
 
-        // GET: /Veterinerler/Details/5  (müsaitlik saatleri de burada yönetilir)
         [AllowAnonymous]
         public async Task<IActionResult> Details(int id)
         {
@@ -44,15 +41,12 @@ namespace VeterinerKlinik.Controllers
             return View(veteriner);
         }
 
-        // GET: /Veterinerler/Create
         public async Task<IActionResult> Create()
         {
             var model = new VeterinerFormViewModel { TumHizmetler = await TumHizmetleriGetir() };
             return View(model);
         }
 
-        // POST: /Veterinerler/Create
-        // Hekim kaydıyla birlikte hekimin giriş hesabı da açılır ve "Veteriner" rolü verilir.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(VeterinerFormViewModel model)
@@ -63,8 +57,6 @@ namespace VeterinerKlinik.Controllers
                 return View(model);
             }
 
-            // Hesap oluşturma ve hekim kaydı "ya hep ya hiç" olmalı: biri başarısız olursa
-            // diğeri de geri alınsın, ortada hekimi olmayan bir hesap kalmasın (transaction).
             await using var islem = await context.Database.BeginTransactionAsync();
 
             var kullanici = new IdentityUser { UserName = model.Email, Email = model.Email, EmailConfirmed = true };
@@ -85,8 +77,6 @@ namespace VeterinerKlinik.Controllers
                 AdSoyad = model.AdSoyad,
                 UzmanlikAlanlari = model.UzmanlikAlanlari,
                 KullaniciId = kullanici.Id,
-                // Seçili Id'lere karşılık gelen hizmetleri veritabanından alıp ilişkilendiriyoruz.
-                // EF Core bunun için HizmetVeteriner ara tablosuna satırlar ekler.
                 Hizmetler = await context.Hizmetler
                     .Where(h => model.SeciliHizmetIdleri.Contains(h.Id))
                     .ToListAsync()
@@ -100,7 +90,6 @@ namespace VeterinerKlinik.Controllers
             return RedirectToAction(nameof(Details), new { id = veteriner.Id });
         }
 
-        // GET: /Veterinerler/Edit/5
         public async Task<IActionResult> Edit(int id)
         {
             var veteriner = await context.Veterinerler
@@ -113,20 +102,18 @@ namespace VeterinerKlinik.Controllers
                 return NotFound();
             }
 
-            // Entity -> ViewModel
             var model = new VeterinerFormViewModel
             {
                 Id = veteriner.Id,
                 AdSoyad = veteriner.AdSoyad,
                 UzmanlikAlanlari = veteriner.UzmanlikAlanlari,
                 SeciliHizmetIdleri = veteriner.Hizmetler.Select(h => h.Id).ToList(),
-                Email = veteriner.Kullanici?.Email,   // yalnızca bilgi olarak gösterilir
+                Email = veteriner.Kullanici?.Email,
                 TumHizmetler = await TumHizmetleriGetir()
             };
             return View(model);
         }
 
-        // POST: /Veterinerler/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, VeterinerFormViewModel model)
@@ -136,7 +123,6 @@ namespace VeterinerKlinik.Controllers
                 return NotFound();
             }
 
-            // Düzenlemede hesap bilgileri değiştirilmiyor; bu alanların zorunluluk kuralını kaldırıyoruz.
             ModelState.Remove(nameof(VeterinerFormViewModel.Email));
             ModelState.Remove(nameof(VeterinerFormViewModel.Sifre));
 
@@ -147,7 +133,7 @@ namespace VeterinerKlinik.Controllers
             }
 
             var veteriner = await context.Veterinerler
-                .Include(v => v.Hizmetler)   // mevcut hizmetleri yüklemeliyiz ki EF neyin silindiğini bilsin
+                .Include(v => v.Hizmetler)
                 .FirstOrDefaultAsync(v => v.Id == id);
 
             if (veteriner == null)
@@ -158,8 +144,6 @@ namespace VeterinerKlinik.Controllers
             veteriner.AdSoyad = model.AdSoyad;
             veteriner.UzmanlikAlanlari = model.UzmanlikAlanlari;
 
-            // Hizmet listesini baştan kur: EF Core eski listeyle karşılaştırıp ara tabloda
-            // gereken satırları siler/ekler.
             veteriner.Hizmetler.Clear();
             var seciliHizmetler = await context.Hizmetler
                 .Where(h => model.SeciliHizmetIdleri.Contains(h.Id))
@@ -174,7 +158,6 @@ namespace VeterinerKlinik.Controllers
             return RedirectToAction(nameof(Details), new { id });
         }
 
-        // GET: /Veterinerler/Delete/5
         public async Task<IActionResult> Delete(int id)
         {
             var veteriner = await context.Veterinerler
@@ -190,7 +173,6 @@ namespace VeterinerKlinik.Controllers
             return View(veteriner);
         }
 
-        // POST: /Veterinerler/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
@@ -201,18 +183,15 @@ namespace VeterinerKlinik.Controllers
                 return NotFound();
             }
 
-            // Randevusu olan hekim silinemez (DbContext'te Restrict).
             if (await context.Randevular.AnyAsync(r => r.VeterinerId == id))
             {
                 TempData["Hata"] = $"{veteriner.AdSoyad} hekimine ait randevular olduğu için silinemez.";
                 return RedirectToAction(nameof(Index));
             }
 
-            // Hekim silinince müsaitlik saatleri ve hizmet bağlantıları cascade ile silinir.
             context.Veterinerler.Remove(veteriner);
             await context.SaveChangesAsync();
 
-            // Hekimin giriş hesabını da kaldır; yoksa "Veteriner" rolünde sahipsiz bir hesap kalırdı.
             if (veteriner.KullaniciId != null)
             {
                 var kullanici = await userManager.FindByIdAsync(veteriner.KullaniciId);
@@ -226,9 +205,6 @@ namespace VeterinerKlinik.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // ---------------- Müsaitlik saatleri ----------------
-
-        // POST: /Veterinerler/MusaitlikEkle  (Details sayfasındaki formdan gelir)
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> MusaitlikEkle([Bind("VeterinerId,Gun,BaslangicSaati,BitisSaati")] VeterinerMusaitlik musaitlik)
@@ -238,12 +214,10 @@ namespace VeterinerKlinik.Controllers
                 return NotFound();
             }
 
-            // Hatalar burada toplanıyor; varsa Details sayfasında gösterilecek.
             var hatalar = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).ToList();
 
             if (hatalar.Count == 0)
             {
-                // Kural 1: Müsaitlik, kliniğin o günkü çalışma saatleri içinde olmalı.
                 var klinik = await context.CalismaSaatleri.FirstOrDefaultAsync(c => c.Gun == musaitlik.Gun);
                 if (klinik == null)
                 {
@@ -255,8 +229,6 @@ namespace VeterinerKlinik.Controllers
                                 $"{klinik.AcilisSaati:HH:mm} - {klinik.KapanisSaati:HH:mm} arası açık.");
                 }
 
-                // Kural 2: Aynı hekimin aynı gündeki başka bir aralığıyla çakışmamalı.
-                // İki aralık çakışır <=> (A başlangıcı < B bitişi) VE (B başlangıcı < A bitişi)
                 bool cakisma = await context.VeterinerMusaitlikleri.AnyAsync(m =>
                     m.VeterinerId == musaitlik.VeterinerId &&
                     m.Gun == musaitlik.Gun &&
@@ -282,7 +254,6 @@ namespace VeterinerKlinik.Controllers
             return RedirectToAction(nameof(Details), new { id = musaitlik.VeterinerId });
         }
 
-        // POST: /Veterinerler/MusaitlikSil/7
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> MusaitlikSil(int id)

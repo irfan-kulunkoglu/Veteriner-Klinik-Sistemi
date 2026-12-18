@@ -2,7 +2,6 @@ using VeterinerKlinik.Models;
 
 namespace VeterinerKlinik.Helpers
 {
-    // Randevu durumunun sayfalarda Türkçe adı ve Bootstrap rozet (badge) rengi.
     public static class RandevuDurumlari
     {
         public static string Ad(RandevuDurumu durum) => durum switch
