@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinik.Data;
+using VeterinerKlinik.Helpers;
 using VeterinerKlinik.Mcp;
 using VeterinerKlinik.Services;
 
@@ -30,6 +31,7 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
         options.Password.RequiredUniqueChars = 1;
     })
     .AddRoles<IdentityRole>()   // Rol desteğini açar (AspNetRoles tablosu, RoleManager, [Authorize(Roles=...)])
+    .AddErrorDescriber<TurkceIdentityHatalari>()   // Identity hata mesajları Türkçe (Helpers/TurkceIdentityHatalari.cs)
     .AddEntityFrameworkStores<ApplicationDbContext>();
 
 // Giriş çerezi ayarı: Girişsiz/yetkisiz bir istek normalde giriş sayfasına YÖNLENDİRİLİR (302).

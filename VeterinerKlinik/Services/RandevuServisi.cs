@@ -321,6 +321,13 @@ namespace VeterinerKlinik.Services
 
         // ---------------- Yazma ----------------
 
+        // Aynı anda gelen iki istek (ör. "Kaydet"e çift tıklama) çakışma kontrolünü birlikte geçip
+        // aynı saate iki randevu yazabilir: ikisi de kontrol ettiğinde henüz diğeri kaydedilmemiştir.
+        // Bu kilit "kontrol et + kaydet" adımını sırayla yaptırır; ikinci istek, birincinin kaydını görür.
+        // static: her istek yeni bir RandevuServisi nesnesi alır, kilit hepsinde ortak olmalı.
+        // (Uygulama tek sunucuda çalıştığı için bu yeterli.)
+        private static readonly SemaphoreSlim kayitKilidi = new(1, 1);
+
         // Yeni randevu: hayvan sahibine ait olmalı, saat uygun olmalı. Her zaman "Bekliyor" olarak oluşur.
         public async Task<RandevuSonucu> OlusturAsync(int evcilHayvanId, int hizmetId, int veterinerId,
             DateTime baslangic, ClaimsPrincipal kullanici)
@@ -333,27 +340,35 @@ namespace VeterinerKlinik.Services
                 return RandevuSonucu.Hatali("Evcil hayvan bulunamadı.");
             }
 
-            var hata = await UygunlukHatasiAsync(veterinerId, hizmetId, evcilHayvanId, baslangic);
-            if (hata != null)
+            await kayitKilidi.WaitAsync();   // sıra bekle
+            try
             {
-                return RandevuSonucu.Hatali(hata);
-            }
+                var hata = await UygunlukHatasiAsync(veterinerId, hizmetId, evcilHayvanId, baslangic);
+                if (hata != null)
+                {
+                    return RandevuSonucu.Hatali(hata);
+                }
 
-            var hizmet = (await context.Hizmetler.FindAsync(hizmetId))!;
-            var randevu = new Randevu
+                var hizmet = (await context.Hizmetler.FindAsync(hizmetId))!;
+                var randevu = new Randevu
+                {
+                    EvcilHayvanId = evcilHayvanId,
+                    HizmetId = hizmetId,
+                    VeterinerId = veterinerId,
+                    BaslangicZamani = baslangic,
+                    SureDakika = hizmet.SureDakika,   // hizmetten kopyalanır
+                    Ucret = hizmet.Ucret,             // hizmetten kopyalanır
+                    Durum = RandevuDurumu.Bekliyor,
+                    OlusturulmaTarihi = DateTime.Now
+                };
+                context.Randevular.Add(randevu);
+                await context.SaveChangesAsync();
+                return RandevuSonucu.Tamam(randevu);
+            }
+            finally
             {
-                EvcilHayvanId = evcilHayvanId,
-                HizmetId = hizmetId,
-                VeterinerId = veterinerId,
-                BaslangicZamani = baslangic,
-                SureDakika = hizmet.SureDakika,   // hizmetten kopyalanır
-                Ucret = hizmet.Ucret,             // hizmetten kopyalanır
-                Durum = RandevuDurumu.Bekliyor,
-                OlusturulmaTarihi = DateTime.Now
-            };
-            context.Randevular.Add(randevu);
-            await context.SaveChangesAsync();
-            return RandevuSonucu.Tamam(randevu);
+                kayitKilidi.Release();   // hata olsa bile kilidi bırak, yoksa sonraki istekler sonsuza dek bekler
+            }
         }
 
         // Bekleyen randevunun hizmetini, hekimini veya saatini değiştirir (hayvanı değişmez).
@@ -370,20 +385,28 @@ namespace VeterinerKlinik.Services
                 return RandevuSonucu.Hatali("Yalnızca onay bekleyen randevular değiştirilebilir.");
             }
 
-            var hata = await UygunlukHatasiAsync(veterinerId, hizmetId, randevu.EvcilHayvanId, baslangic, haricRandevuId: id);
-            if (hata != null)
+            await kayitKilidi.WaitAsync();   // saat değişikliği de yeni randevuyla aynı çakışma riskini taşır
+            try
             {
-                return RandevuSonucu.Hatali(hata);
-            }
+                var hata = await UygunlukHatasiAsync(veterinerId, hizmetId, randevu.EvcilHayvanId, baslangic, haricRandevuId: id);
+                if (hata != null)
+                {
+                    return RandevuSonucu.Hatali(hata);
+                }
 
-            var hizmet = (await context.Hizmetler.FindAsync(hizmetId))!;
-            randevu.HizmetId = hizmetId;
-            randevu.VeterinerId = veterinerId;
-            randevu.BaslangicZamani = baslangic;
-            randevu.SureDakika = hizmet.SureDakika;
-            randevu.Ucret = hizmet.Ucret;
-            await context.SaveChangesAsync();
-            return RandevuSonucu.Tamam(randevu);
+                var hizmet = (await context.Hizmetler.FindAsync(hizmetId))!;
+                randevu.HizmetId = hizmetId;
+                randevu.VeterinerId = veterinerId;
+                randevu.BaslangicZamani = baslangic;
+                randevu.SureDakika = hizmet.SureDakika;
+                randevu.Ucret = hizmet.Ucret;
+                await context.SaveChangesAsync();
+                return RandevuSonucu.Tamam(randevu);
+            }
+            finally
+            {
+                kayitKilidi.Release();
+            }
         }
 
         // Onay veya ret. Yalnızca "Bekliyor" durumundaki randevuda yapılabilir.
